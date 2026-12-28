@@ -1,0 +1,16 @@
+cff-version: "1.2.0"
+message: "If you use this result or its verification script, please cite the article."
+type: software
+title: "The Sharp Violation Exponent in Constrained Online Convex Optimization"
+authors:
+  - given-names: "Qian"
+    family-names: "Peng"
+    orcid: "https://orcid.org/0009-0009-2486-2485"
+    email: "qianpeng@student.unimelb.edu.au"
+  - given-names: "Peiwei"
+    family-names: "Wu"
+    orcid: "https://orcid.org/0009-0008-3096-1669"
+version: "1.0.0"
+date-released: "2026-12-28"
+repository-code: "https://github.com/zxcipo753/constrained-online-convex-optimization-sharp-violation-exponent"
+license: "CC-BY-4.0"

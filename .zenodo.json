@@ -1,0 +1,26 @@
+{
+  "title": "The Sharp Violation Exponent in Constrained Online Convex Optimization",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "version": "1.0.0",
+  "publication_date": "2026-12-28",
+  "access_right": "open",
+  "license": "cc-by-4.0",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485"
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669"
+    }
+  ],
+  "description": "<p>For fixed d ≥ 2 and C ≥ 4d + 7, we prove that under a worst-case static regret budget of C√(T log T) the minimax cumulative positive constraint violation is Θ<sub>d</sub>((log T)<sup>(d−1)/(d+1)</sup>). A deterministic learner knows the horizon T and plays in the Euclidean unit ball in ℝ<sup>d</sup>. After each play, an adaptive adversary reveals a convex 1-Lipschitz loss and a convex 1-Lipschitz constraint. All constraints share a feasible point, and regret is measured against the best fixed jointly feasible action. The upper bound uses exact integration and holds even when only one action is feasible. A weighted mean limits the number of violations above 1/T to O<sub>d</sub>(log T), while a volume argument controls their depths. For the lower bound, visiting neighboring directions on successive spheres keeps the earlier loss of each prospective comparator small enough to force a matching sequence of violations.</p><p>The companion Python script checks finite instances of the proof using exact rational arithmetic and rational bounds for exponentials.</p>",
+  "keywords": [
+    "constrained online convex optimization",
+    "cumulative constraint violation",
+    "static regret",
+    "convex geometry"
+  ]
+}
