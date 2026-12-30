@@ -23,7 +23,6 @@
 \newcommand{\eps}{\varepsilon}
 \newcommand{\dd}{\,\mathrm{d}}
 \newcommand{\norm}[1]{\lVert #1\rVert}
-\newcommand{\ind}{\mathbf 1}
 \setlength{\parindent}{1.35em}
 \setlength{\emergencystretch}{1em}
 \clubpenalty=10000
@@ -33,7 +32,7 @@
 
 \title{\vspace{-0.85em}\bfseries The Sharp Violation Exponent in\\
   Constrained Online Convex Optimization}
-\author{Qian Peng\thanks{Corresponding author. Email: \texttt{qianpeng@student.unimelb.edu.au}} \and Peiwei Wu}
+\author{Qian Peng\thanks{Corresponding author. \href{mailto:qianpeng@student.unimelb.edu.au}{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
 \date{December 28, 2026}
 
 \begin{document}
@@ -41,104 +40,181 @@
 \vspace{-1.25em}
 
 \begin{abstract}
-For fixed \(d\ge 2\) and \(C\ge 4d+7\), we prove that under a worst-case static regret budget of \(C\sqrt{T\log T}\) the minimax cumulative positive constraint violation is
-\[
- \Theta_d\!\left((\log T)^{(d-1)/(d+1)}\right).
-\]
-A deterministic learner knows the horizon \(T\) and plays in the Euclidean unit ball in \(\R^d\).
-After each play, an adaptive adversary reveals a convex \(1\)-Lipschitz loss and a convex \(1\)-Lipschitz constraint.
-All constraints share a feasible point, and regret is measured against the best fixed jointly feasible action.
-The upper bound uses exact integration and holds even when only one action is feasible.
-A weighted mean limits the number of violations above \(1/T\) to \(O_d(\log T)\), while a volume argument controls their depths.
-For the lower bound, visiting neighboring directions on successive spheres keeps the earlier loss of each prospective comparator small enough to force a matching sequence of violations.
+For every fixed \(d\ge2\) and \(C>1\), the minimax cumulative positive
+constraint violation under a static regret budget \(C\sqrt T\) is
+\(\Theta_d((\log T)^{(d-1)/(d+1)})\).
+A deterministic learner plays in the Euclidean unit ball for a known horizon.
+After seeing the action, the adversary reveals a loss and a constraint,
+both convex and \(1\)-Lipschitz. Regret compares with the best fixed action
+satisfying all constraints, assumed to exist.
+Our first-order policy guarantees regret at most
+\(\sqrt T+O_d((\log T)/\sqrt T)\) using exact integration or
+\(T^{O(d^2)}\) operations in a real arithmetic model.
+A weighted mean controls regret by convexity of a reciprocal integral and
+limits the number of violations above \(1/T\) to \(O_d(\log T)\).
+A volume estimate controls their depths. Ordered spherical cuts give the
+matching lower bound. For fixed \(0<\mu<1\), the same violation exponent
+holds for \(\mu\)-strongly convex losses at budget \(C\log T\) whenever
+\(C>1/(2\mu)\). At the exact regret budget \(\sqrt T\), we prove a
+violation lower bound of \(\Omega_d(T^{(d-3)/(2(d-2))})\) for \(d\ge4\).
 \end{abstract}
 
 \section{The game and the sharp exponent}\label{sec:result}
 
-Let \(B=\{x\in\R^d:\norm{x}\le 1\}\), with the Euclidean norm, and write
-\([a]_+=\max\{a,0\}\). All logarithms are natural. The learner knows the integer
-\(T\ge 2\). At round \(t\), a deterministic policy \(\pi\) chooses \(x_t\in B\)
-from past observations. The adversary \(\Adv\) may observe \(x_t\) before choosing
-the convex \(1\)-Lipschitz functions \(f_t,g_t:B\to\R\). The learner then
-observes both functions in full. An adversary is admissible if
+How much total violation must a learner incur to compete with the best
+action that satisfies every constraint in hindsight? A single late cut
+may leave just one feasible action, even if that action incurred large
+losses early in the game. The learner must keep track of such actions
+without giving up low regret on sequences that end with no further cuts.
+
+Let \(B=\{x\in\R^d:\norm{x}\le 1\}\) with the Euclidean norm, and write
+\([a]_+=\max\{a,0\}\). All logarithms are natural. A deterministic policy
+knows the integer \(T\ge2\) and chooses \(x_t\in B\) from past observations.
+After seeing \(x_t\), the adversary chooses convex \(1\)-Lipschitz functions
+\(f_t,g_t:B\to\R\). Both functions are revealed in full. We require
 \[
- K_*=\{x\in B:g_t(x)\le 0\text{ for every }t\le T\}\ne\varnothing.
+ K_*=\{x\in B:g_t(x)\le0\text{ for all }t\le T\}\ne\varnothing .
 \]
-We measure static regret and cumulative positive violation by
+Static regret and cumulative positive violation are
 \[
  \Reg_T=\sum_{t=1}^T f_t(x_t)-\min_{x\in K_*}\sum_{t=1}^T f_t(x),
- \qquad V_T=\sum_{t=1}^T [g_t(x_t)]_+ .
+ \qquad V_T=\sum_{t=1}^T[g_t(x_t)]_+ .
 \]
-The minimum exists by compactness and continuity. Taking the positive part
-on each round prevents slack on one round from offsetting a violation on another.
-For \(C>0\), define
+The minimum exists by compactness. Taking the positive part on each round
+prevents slack on one round from offsetting a violation on another.
+For an absolute regret budget \(R\) define
 \begin{equation}\label{eq:value}
- \Val_d(T,C)=
- \inf_{\pi:\ \sup_{\Adv}\Reg_T\le C\sqrt{T\log T}}\ \sup_{\Adv}V_T ,
+ \Val_d(T,R)=
+ \inf_{\pi:\ \sup_{\Adv}\Reg_T\le R}\ \sup_{\Adv}V_T .
 \end{equation}
-where each supremum ranges over admissible adversaries for the given policy.
-The policy may use exact integration.
+Both suprema range over admissible adversaries for the given policy.
+We take \(\inf\varnothing=+\infty\) and allow exact real arithmetic
+and integration.
+Write \(\Val_d^\mu\) for the same value when each
+\(f_t(x)-\mu\norm{x}^2/2\) is convex, with known \(\mu\ge0\).
+Thus \(\Val_d^0=\Val_d\). Put \(\alpha=(d-1)/(d+1)\).
 
-\begin{theorem}[Sharp violation exponent]\label{thm:main}
-Fix \(d\ge 2\) and \(C\ge 4d+7\). There are constants \(a_d,D_d>0\)
-depending only on \(d\) such that, for \(T\ge T_0(d,C)\),
+\begin{theorem}[Violation at square-root regret]\label{thm:main}
+Fix \(d\ge2\). A single policy achieves, for all \(T\ge2\),
 \[
- a_d(\log T)^\alpha\ \le\ \Val_d(T,C)\ \le\ D_d(\log T)^\alpha,
- \qquad \alpha=\frac{d-1}{d+1}.
+ \Reg_T\le\sqrt T+O_d\!\left(\frac{\log T}{\sqrt T}\right),
+ \qquad V_T=O_d((\log T)^\alpha).
 \]
-The upper bound holds for every \(T\ge 2\), even if \(K_*\) is a singleton.
+For every fixed \(C>1\), as \(T\to\infty\),
+\[
+ \Val_d(T,C\sqrt T)=\Theta_d((\log T)^\alpha).
+\]
+The implicit constants depend only on \(d\). The threshold may depend on \(C\).
+At the smallest feasible budget \(\sqrt T\), for \(d\ge4\),
+\[
+ \Val_d(T,\sqrt T)=\Omega_d\!\left(T^{(d-3)/(2(d-2))}\right).
+\]
 \end{theorem}
 
-In dimension two the rate is \((\log T)^{1/3}\), and in dimension three it is
-\(\sqrt{\log T}\). The coefficient \(4d+7\) suffices for the regret budget.
-We make no claim about its optimality or the computational cost of integration.
+In dimension two the rate for \(C>1\) is \((\log T)^{1/3}\), and in
+dimension three it is \(\sqrt{\log T}\). In dimension four, allowing
+\(O((\log T)/\sqrt T)\) extra regret suffices for \(O((\log T)^{3/5})\)
+violation, whereas zero extra regret forces \(\Omega(T^{1/4})\).
+We do not determine the sharp rate at the exact budget.
 
-\paragraph{Related work.}
-Sinha and Vaze~\cite{sv} studied cumulative positive violation with adversarial
-constraints and obtained \(O(\sqrt T)\) regret with
-\(\widetilde O(\sqrt T)\) violation. In fixed dimension, Sarkar and
-Sinha~\cite[Theorem~4.17 and the subsequent remark]{geometry} used layered
-sphere packings to obtain a lower bound of order
-\((\log T)^\alpha/\log\log T\) for polynomially sublinear regret budgets.
-Their continuous weighting algorithm with elimination
-\cite[Theorem~1]{elimination} gives \(O_d(\log^2 T)\) violation at
-\(O_d(\sqrt{T\log T})\) regret. We use these results for comparison.
-The proofs of both bounds below are self-contained.
-
-\paragraph{Where the exponent comes from.}
-A cut of depth \(h\) on a sphere has a transverse scale of order \(\sqrt h\).
-At a single radius we can therefore use about \(h^{-(d-1)/2}\) separated
-directions. Decreasing the radius by \(h\) between levels gives about
-\(h^{-(d+1)/2}\) phases in total. Section~\ref{sec:lower} orders the directions
-so that geometrically increasing phase lengths suffice. This allows order
-\(\log T\) phases, each forcing violation of order \(h\). Choosing
-\(h\) of order \((\log T)^{-2/(d+1)}\) gives the lower bound.
-
-For the converse, write \(v_t=[g_t(x_t)-1/T]_+\) and
-\(N=\#\{t:v_t>0\}\). The upper policy satisfies
+\begin{theorem}[Curvature and other budgets]\label{thm:curved}
+Fix \(d\ge2\) and \(0\le\mu<1\). For \(R\ge0\) with
+\(s=\log(T/(R+1))\) sufficiently large in terms of \(d,\mu\),
 \[
- N=O_d(\log T),\qquad \sum_{t=1}^T v_t^{(d+1)/2}=O_d(1).
+ \Val_d^\mu(T,R)\ge a_{d,\mu}s^\alpha,\qquad a_{d,\mu}>0 .
 \]
-The first estimate comes from a potential whose derivative determines the
-action. The second follows by adding a ball to each surviving set and measuring
-the volume removed by a cut. The power mean inequality then gives
-\(V_T\le 1+O_d(N^\alpha)\). The lower construction also forces
-\(\Omega_d(\log T)\) rounds above the tolerance \(1/T\).
+The adversary uses quadratic or linear losses and affine constraints.
+For \(0<\mu<1\) there is a policy with
+\[
+ \Reg_T\le \frac{\log T}{2\mu}+O_{d,\mu}(\log\log(eT)),
+ \qquad V_T=O_d((\log T)^\alpha).
+\]
+Consequently \(\Val_d^\mu(T,C\log T)=\Theta_{d,\mu}((\log T)^\alpha)\)
+for each fixed \(C>1/(2\mu)\).
+\end{theorem}
+
+In particular the same violation exponent holds at \(C\sqrt{T\log T}\)
+for every fixed \(C>0\) and sufficiently large \(T\).
+For \(C\ge3\) the upper bound \(D_d(\log T)^\alpha\) holds for
+every \(T\ge2\) by Section~\ref{sec:count}.
+
+\paragraph{Comparison with earlier bounds.}
+Sinha and Vaze~\cite[Theorems~1 and~3]{sv} achieve \(O(\sqrt T)\) regret
+and \(O(\sqrt T\log T)\) violation. Their simultaneous lower bound uses
+\(d\ge T\). In fixed dimension Sarkar and Sinha~\cite[Theorem~4.11]{geometry}
+obtain \(O_d(\sqrt T)\) violation at square-root regret and \(O_d(\log T)\)
+violation at logarithmic regret for strongly convex losses. Their
+Theorem~4.17 and the following discussion give a lower bound of order
+\((\log T)^\alpha/\log\log T\) for polynomially sublinear regret budgets.
+They use \(1/2\)-strongly convex, \(3/2\)-Lipschitz losses, which one can
+scale by \(2/3\) for our normalization. The remark after their proof
+explains the extension to general convex losses.
+
+In fact their proof gives a stronger comparison than the displayed
+theorem. At depth \(h\), the phase count before Claim~4.23 of
+\cite{geometry} is, up to constants and rounding,
+\[
+ \min\left\{h^{-(d+1)/2},\,\frac{\log(T/(R+1))}{\log(13/h)}\right\}.
+\]
+Each phase contributes at least \(h/2\) by their Claim~4.26.
+For \(R=O(T^{1-\gamma})\) with fixed \(\gamma>0\), choosing
+\(h=(\log\log T/\log T)^{2/(d+1)}\) already gives
+\(\Omega_{d,\gamma}((\log T/\log\log T)^\alpha)\).
+The remaining loss comes from charging the full loss range on each
+earlier round. We instead charge according to the distance between tips.
+
+The continuous Hedge algorithm of Sarkar and Sinha~\cite[Theorem~1]{elimination}
+achieves \(O_d(\sqrt{T\log T})\) regret and \(O_d(\log^2 T)\) violation.
+Their proof bounds the number of violations above a tolerance of order
+\(1/T\) by \(O_d(\log^2 T)\). Even applying the depth estimate below to
+that count would give only \(O_d((\log T)^{2\alpha})\).
+An alternative based on nested convex-body chasing gives polynomial
+dimension dependence at the square-root and logarithmic rates
+\cite[Theorems~5.5 and~5.9]{chasing}. Our explicit bounds below give
+\(N=O(d\log T)\) and \(V_T\le1+9N^\alpha\), where \(N\) counts
+violations above \(1/T\).
+
+For projected gradient descent, Balasundaram, Mahendran and Vaze
+obtain \(O(T^{1/3})\) violation in the plane~\cite[Theorem~6]{plane}.
+Their algorithm-specific lower bound~\cite[Theorems~1 and~2]{projection}
+uses a separated spherical packing with short successive steps.
+We use this ordering principle twice. It controls the
+loss of future comparators in Section~\ref{sec:lower} and the length of a
+path in Section~\ref{sec:exact}. The exact-budget argument must also force
+\emph{every} eligible policy to follow that path.
+
+\paragraph{How the bounds meet.}
+A cut of depth \(h\) on a sphere has transverse scale \(\sqrt h\).
+There is room for order \(h^{-(d-1)/2}\) directions per level and
+\(h^{-1}\) levels. We force a violation of order \(h\) in each of
+order \(\log T\) phases at square-root regret. A comparator \(b\) phases ahead incurs only
+\(O(hb^2)\) loss relative to the current tip. This factor \(h\) lets the
+phase lengths grow by a \emph{constant} ratio and removes the iterated
+logarithm from the lower bound.
+
+For the upper bound let \(v_t=[g_t(x_t)-1/T]_+\).
+Sections~\ref{sec:policy}--\ref{sec:volume} prove
+\[
+ N=\#\{t:v_t>0\}=O_d(\log T),
+ \qquad \sum_{t=1}^T v_t^{(d+1)/2}=O_d(1).
+\]
+The second estimate follows by adding a ball to each surviving set.
+The first is coupled to regret. We keep a positive quadratic score \(Z\)
+and integrate \(Z^{-(d+1)}\). The mean under \(Z^{-(d+2)}\) cancels
+the first variation of this integral. A change of coordinates turns
+the same mean into a centroid cut in one higher dimension. On a cut
+round we average the old score with a double step. This lets us bound
+the updated potential by the geometric mean of two integrals, one
+controlled by the cut and the other by the loss calculation.
 
 \section{Forcing violations along a spherical grid}\label{sec:lower}
 
-Fix any finite \(C>0\) and a policy with worst-case regret at most
-\(R=C\sqrt{T\log T}\). Put \(p=d-1\), \(A=128\), and set
+\subsection{An ordered packing}\label{sec:directions}
+For any integer \(k\ge1\), put \(p=d-1\) and set
 \begin{equation}\label{eq:parameters}
- k=\left\lfloor\left(\frac{\log T}{4p^2\log A}\right)^{1/(d+1)}
- \right\rfloor,\quad
- h=\frac{1}{4p^2k^2},\quad L=p^2k^2,\quad M=Lk^p=p^2k^{d+1}.
+ h=\frac{1}{4p^2 k^2},\qquad L=p^2 k^2,\qquad M=L k^p=p^2 k^{d+1}.
 \end{equation}
-Take \(T\) large enough that \(k\ge 1\). We use \(M\) phases on \(L\)
-radial levels, with \(Lh=1/4\). Each phase \(j\) has a direction \(u_j\), a
-radius \(r_j\), and a prospective comparator \(z_j=r_j u_j\).
-
-\subsection{Ordering the directions}\label{sec:directions}
+We use \(M\) tips \(z_j=r_j u_j\) on \(L\) levels, with \(Lh=1/4\).
 
 For \(a\in\{0,1,\ldots,k-1\}^p/(pk)\), define
 \[
@@ -166,332 +242,335 @@ the direction repeats. Consequently,
  \norm{u_{j+1}-u_j}\le 4\sqrt h,\qquad
  r_j-r_{j+1}\in\{0,h\},\qquad r_j-h\ge 3/4 .
 \]
-Phase \(i\) uses the loss \(F_i(x)=[r_i-u_i\cdot x]_+\) and may impose the
-constraint \(u_i\cdot x\le r_i-h\). For \(i<j\) we have
-\begin{equation}\label{eq:identity}
- r_i-u_i\cdot z_j=(r_i-r_j)+\tfrac12 r_j\norm{u_i-u_j}^2 .
-\end{equation}
-On different levels the first term is at least \(h\). On the same level the
-second is at least \(2r_jh\ge 3h/2\). Hence \(z_j\) satisfies every earlier cut.
-For the upper estimate, sum the step bounds to obtain
-\(\norm{u_i-u_j}\le 4\sqrt h(j-i)\) and \(r_i-r_j\le h(j-i)\).
-Equation~\eqref{eq:identity} now gives
-\begin{equation}\label{eq:lag}
- h\le F_i(z_j)\le h(j-i)+8h(j-i)^2\le 9h(j-i)^2 .
-\end{equation}
-Separation preserves feasibility. The visiting order controls the comparator's past loss.
-
-\subsection{The phase schedule and the stopping rule}\label{sec:phases}
-
-Give phase \(j\) at most \(n_j=n_1 A^{j-1}\) rounds, where
-\(n_1=\lceil 4(R+1)/h\rceil\). By~\eqref{eq:parameters},
-\(A^M\le T^{1/4}\) and \(h^{-1}\le 4M\le\log T/\log A\).
-With \(s=\log T\ge 1\), this yields
-\(n_1\le 4(C\sqrt{Ts}+1)s+1\le(4C+5)\sqrt T\,s^{3/2}\).
-Thus for sufficiently large \(T\),
-\begin{equation}\label{eq:horizon}
- \sum_{j=1}^M n_j<\frac{n_1 A^M}{A-1}
- \le \frac{4C+5}{127}\,T^{3/4}(\log T)^{3/2}\le T .
-\end{equation}
-Indeed, \(e^{s/4}\ge s^2/32\) gives the last inequality for \(s\ge (32(4C+5)/127)^2\).
-
-Reveal \(f_t=F_j\) on every round of phase \(j\). If \(u_j\cdot x_t\ge r_j-h/2\),
-reveal \(g_t(x)=u_j\cdot x-(r_j-h)\) and end the phase immediately.
-We call this a hit. Otherwise reveal \(g_t=0\). If the phase expires without
-a hit, stop the construction. After a stop or after all \(M\) hits, pad the
-horizon with \(f_t=g_t=0\). All functions are convex and \(1\)-Lipschitz.
-All cuts preserve \((3/4)B\).
-
-Suppose that phase \(j\) ends without a hit. The stopping rule leaves \(z_j\)
-feasible because it satisfies every earlier cut and the phase imposes no cut
-of its own. Its loss is zero in that phase and thereafter. Its total earlier
-loss is at most
-\begin{equation}\label{eq:past}
- 9h\sum_{i<j}(j-i)^2n_i
- \le 9hn_j\sum_{b=1}^{\infty} b^2 A^{-b}
- =9hn_j\frac{A(A+1)}{(A-1)^3}
- <\frac{hn_j}{8}.
-\end{equation}
-The first bound uses~\eqref{eq:lag}. Applying \(x\,\mathrm{d}/\mathrm{d}x\)
-twice to \((1-x)^{-1}\) at \(x=1/A\) evaluates the series, and
-\(72\cdot128\cdot129<127^3\) gives the last inequality.
-
-The learner incurs loss greater than \(h/2\) on each of the \(n_j\) rounds
-and nonnegative loss elsewhere. Its regret is at least its excess loss over
-\(z_j\), hence greater than \(3hn_j/8\ge 3(R+1)/2>R\). This contradicts the
-guarantee on the stopped sequence. Every phase therefore ends in a hit,
-each contributing at least \(h/2\) to \(V_T\). Using
-\(\lfloor y\rfloor\ge y/2\) for \(y\ge 1\), we get
-\begin{equation}\label{eq:lower}
- V_T\ge \frac{Mh}{2}=\frac{k^p}{8}\ge a_d(\log T)^\alpha,
- \qquad a_d=\frac{(4p^2\log 128)^{-\alpha}}{8\cdot 2^p}.
-\end{equation}
-The same rounding estimate gives \(M\ge(\log T)/(2^{d+3}\log A)\).
-Since \(h^{-1}\le\log T/\log A\), each hit exceeds \(1/T\) for large \(T\).
-This proves the asserted lower bounds on both the sum and the count.
-
-\section{A policy with two weights}\label{sec:policy}
-
-The policy tracks an integral of a decreasing function \(\phi\) of the
-cumulative loss difference. To limit growth of the integral when a loss
-arrives, it chooses the mean under the weight \(w=-\phi'\). This leaves a
-geometric question. How much of the integral of \(\phi\) must a cut through
-the mean under \(w\) remove?
-
-\subsection{Scores and actions}
-
-Set \(q=d+4\) and define
-\begin{equation}\label{eq:weights}
- \phi(z)=
- \begin{cases}
- e^{-z},&z\le 0,\\
- (1+z/q)^{-q},&z>0,
- \end{cases}
- \qquad w(z)=-\phi'(z)=\frac{q}{q+[z]_+}\phi(z).
-\end{equation}
-The branches agree in value and first derivative at zero. The exponential
-branch rewards points with smaller cumulative loss than the learner.
-The polynomial branch keeps a positive amount of mass on points with
-larger loss, even if a late constraint leaves only such points feasible.
-
-With \(\eps=1/T\) and \(\eta=\tfrac12\sqrt{\log T/T}\), form
-\begin{equation}\label{eq:state}
- K_t=\{x\in B:g_i(x)\le\eps\text{ for all }i<t\},
- \qquad Z_t(x)=\eta\sum_{i<t}\bigl(f_i(x)-f_i(x_i)\bigr).
-\end{equation}
-Start with \(K_1=B\) and \(Z_1=0\). The play is
-\begin{equation}\label{eq:play}
- x_t=\frac{\int_{K_t}x\,w(Z_t(x))\dd x}{\int_{K_t}w(Z_t(x))\dd x}.
-\end{equation}
-Update~\eqref{eq:state} after each round, including the last. Each \(Z_t\) is continuous and convex on \(B\).
-
-For any \(x^*\in K_*\) let \(\delta=1/(2T)\). Convexity of \(B\) and the
-Lipschitz condition imply
-\begin{equation}\label{eq:copy}
- P(x^*)=(1-\delta)x^*+\delta B\ \subseteq\ K_{T+1}\ \subseteq\ K_t .
-\end{equation}
-Indeed, every point of \(P(x^*)\) lies in \(B\) within distance
-\(2\delta=\eps\) of \(x^*\). Write \(|S|\) for Lebesgue volume and
-\(\omega_j\) for the volume of the unit ball in \(\R^j\). Then
-\(|P(x^*)|/\omega_d=(2T)^{-d}\). Thus every \(K_t\) is compact and convex
-with nonempty interior. The policy needs no knowledge of \(x^*\).
-
-Normalize \(w(Z_t)\) on \(K_t\) to a probability density. Its mean \(x_t\)
-belongs to \(K_t\), and Jensen's inequality gives
-\begin{equation}\label{eq:jensen}
- \int_{K_t} w(Z_t(x))\bigl(f_t(x)-f_t(x_t)\bigr)\dd x\ge 0 .
-\end{equation}
-Both facts follow by approximating the distribution with a finite one,
-placing the mass of each cell of a partition at a point of that cell.
-As the largest cell diameter tends to zero, the claims follow from
-convexity, closedness of \(K_t\), and continuity of \(f_t\).
-Inequality~\eqref{eq:jensen} applies to the loss chosen after the play.
-
-\subsection{Mass on either side of the decision}\label{sec:mass}
-
-Define the dimension-dependent constants
-\begin{equation}\label{eq:constants}
- b_d=\frac{1}{2\cdot 3^q\cdot 4^{d+1}},\qquad
- \kappa_d=\left(\frac{b_d}{q}\right)^2 .
-\end{equation}
-
-\begin{lemma}[Mass through a weighted mean]\label{lem:mass}
-Let \(K\subset\R^d\) be compact and convex with nonempty interior, and let
-\(Z:K\to\R\) be continuous and convex. For any unit vector \(n\), set
+For \(i<j\), put \(b=j-i\). The identity
 \[
- \bar x=\frac{\int_K x\,w(Z(x))\dd x}{\int_K w(Z(x))\dd x},
- \qquad H_\pm=\{x:\pm n\cdot(x-\bar x)>0\}.
+ r_i-u_i\cdot z_j=(r_i-r_j)+\tfrac12 r_j\norm{u_i-u_j}^2
 \]
-Each open half-space satisfies
-\begin{equation}\label{eq:side}
- \int_{K\cap H_\pm}\phi(Z(x))\dd x\ \ge\
- \kappa_d\int_K\phi(Z(x))\dd x .
+gives the following bounds, used in both lower bounds:
+\begin{equation}\label{eq:lag}
+ h\le r_i-u_i\cdot z_j\le9h b^2,\qquad
+ \norm{z_i-z_j}^2\le17h b^2 .
 \end{equation}
+On different levels the radial gap is at least \(h\), and on the same
+level the angular term is at least \(2r_j h\). For the upper estimates
+use \(r_i-r_j\le bh\), \(\norm{u_i-u_j}\le4b\sqrt h\), and
+\(\norm{z_i-z_j}^2=(r_i-r_j)^2+r_ir_j\norm{u_i-u_j}^2\).
+
+\subsection{A prospective comparator for each phase}\label{sec:phases}
+
+Fix a policy with regret at most \(R\) on the class with curvature \(\mu\).
+Scale the tips by \(\sigma=(1-\mu)/2\), writing \(y_i=\sigma z_i\).
+The loss in phase \(i\) is
+\[
+ F_i(x)=\tfrac{\mu}{2}\norm{x}^2-(1-\mu)u_i\cdot x .
+\]
+Its gradient has norm at most one. At the tip the gradient points
+inward with magnitude \(c_i=1-\mu-\mu\sigma r_i\in[\sigma,2\sigma]\).
+Thus
+\begin{equation}\label{eq:excess}
+ F_i(x)-F_i(y_i)=c_i(\sigma r_i-u_i\cdot x)
+                   +\tfrac{\mu}{2}\norm{x-y_i}^2.
+\end{equation}
+For \(i<j\) the two terms at \(y_j\) are at most \(18\) and
+\(17/2\) times \(\sigma^2 h(j-i)^2\), respectively, by~\eqref{eq:lag}.
+Their sum is at most \(27\sigma^2 h(j-i)^2\).
+
+On the first round of phase \(i\) with \(u_i\cdot x_t\ge \sigma(r_i-h/2)\),
+reveal \(g_t(x)=u_i\cdot x-\sigma(r_i-h)\) and end the phase.
+Such a hit costs at least \(\sigma h/2\) in violation. Otherwise reveal
+\(g_t=0\). Every miss costs more than \(\sigma^2 h/2\) in loss relative to
+\(y_i\). By~\eqref{eq:lag}, every cut preserves \((3\sigma/4)B\) and all later
+tips \(y_j\).
+
+Use \(A=256\), \(s=\log(T/(R+1))\), and
+\[
+ k=\left\lfloor\left(\frac{s}{2p^2\log A}\right)^{1/(d+1)}\right\rfloor,
+ \qquad n_j=n_1 A^{j-1},\qquad
+ n_1=\left\lceil\frac{4(R+2M+1)}{\sigma^2 h}\right\rceil .
+\]
+For sufficiently large \(s\), \(k\ge1\), \(A^M\le e^{s/2}\), and
+\(1/h\le4M=O(s)\). Hence
+\[
+ \sum_{j=1}^M n_j< n_1 A^M/(A-1)
+ =O_\mu((R+1)s^2 e^{s/2})=o(T) \quad(s\to\infty).
+\]
+If phase \(j\) runs for \(n_j\) rounds without a hit, stop and pad with
+loss \(\mu\norm{x-y_j}^2/2\) and zero constraint. After all \(M\)
+hits use the same padding centered at zero. The padding has the required
+curvature and Lipschitz constant since \(\mu(1+\sigma)\le1\).
+
+Suppose the construction stops at phase \(j\). Then \(y_j\) is feasible
+for the whole horizon and incurs no loss after the stop. On earlier
+misses the learner paid at least the loss of the corresponding tip \(y_i\).
+Each earlier hit can save at most two units relative to \(y_i\).
+The total cost of switching the comparison from these tips to \(y_j\) is at most
+\begin{equation}\label{eq:past}
+ 27\sigma^2 h\sum_{i<j}(j-i)^2 n_i
+ \le 27\sigma^2 h n_j\,\frac{A(A+1)}{(A-1)^3}
+ <\frac{\sigma^2 h n_j}{8}.
+\end{equation}
+Here \(\sum_{b\ge1} b^2 A^{-b}=A(A+1)/(A-1)^3\), by applying
+\(x\,\mathrm{d}/\mathrm{d}x\) twice to the geometric series at \(x=1/A\).
+The regret would exceed
+\(3\sigma^2 h n_j/8-2M>R\). Thus all phases end in hits, giving
+\begin{equation}\label{eq:lower}
+ V_T\ge M\sigma h/2=\sigma k^p/8
+       =\Omega_{d,\mu}(s^\alpha).
+\end{equation}
+This proves the lower bound in Theorem~\ref{thm:curved}.
+For either \(R=C\sqrt T\) or \(R=C\log T\) with \(C>0\) fixed, the ratio
+\(s/\log T\) tends to \(1/2\) or \(1\), respectively. Thus there are
+\(\Omega_d(\log T)\) hits, each deeper than \(1/T\) for large \(T\).
+
+\section{A weighted mean with a quadratic score}\label{sec:policy}
+
+For a fixed comparator \(x\), we want the score to be an upper
+allowance for regret minus the regret already incurred against \(x\).
+Positivity of the score would then certify the desired regret bound.
+The difficulty is to preserve positivity while choosing actions that
+also make progress whenever a new constraint is violated.
+
+Set \(q=d+1\), \(\eps=1/T\) and
+\[
+ \lambda=\begin{cases}\sqrt T/2,&\mu=0,\\1/2,&\mu>0,\end{cases}
+ \qquad \lambda_t=\lambda+(t-1)\mu/2 .
+\]
+Initialize \(K_1=B\) and \(Z_1(x)=T^{-1}+\lambda\norm{x}^2\).
+Write \(\omega_j\) for the volume of the unit ball in \(\R^j\).
+At round \(t\) use the potential and action
+\begin{equation}\label{eq:play}
+ I_t=\frac{1}{\omega_d}\int_{K_t}Z_t(x)^{-q}\dd x,\qquad
+ x_t=\frac{\int_{K_t}x Z_t(x)^{-q-1}\dd x}
+             {\int_{K_t}Z_t(x)^{-q-1}\dd x}.
+\end{equation}
+Only the action needs to be computed. Obtain
+\(a_t\in\partial f_t(x_t)\), \(g_t(x_t)\), and, if
+\(v_t=[g_t(x_t)-\eps]_+>0\), a subgradient \(b_t\in\partial g_t(x_t)\).
+Use the following updates.
+\begin{align}
+ (K_{t+1},c_t)&=
+ \begin{cases}
+ (K_t,\,1/(4\lambda_t)), & v_t=0,\\
+ (K_t\cap\{x:b_t\cdot(x-x_t)\le-v_t\},\,1/(2\lambda_t)), & v_t>0 ,
+ \end{cases}\label{eq:cut}\\
+ Z_{t+1}(x)&=Z_t(x)+a_t\cdot(x-x_t)+c_t
+                      +\tfrac{\mu}{2}\norm{x-x_t}^2 .\label{eq:update}
+\end{align}
+In particular, \(Z_t(x)-\lambda_t\norm{x}^2\) is affine.
+At or below tolerance we keep the current set. Above tolerance we pay
+a larger allowance \(c_t\) so that the score stays positive and the cut
+removes a fixed fraction of the potential even after the loss update.
+
+\paragraph{Domain and feedback.}
+For every \(x^*\in K_*\), all the sets retain the ball
+\begin{equation}\label{eq:copy}
+ P(x^*)=(1-\eps/2)x^*+(\eps/2)B .
+\end{equation}
+Indeed \(P(x^*)\subset B\) lies within distance \(\eps\) of \(x^*\).
+On it \(g_t(x)\le\eps\), so the subgradient inequality puts the ball
+in the retained half-space. Thus every \(K_t\) has interior.
+As long as \(Z_t>0\) on this compact set, the mean in~\eqref{eq:play}
+is interior because every nonconstant linear functional has mean strictly
+between its extremes. Hence the subgradients exist and have norm at most
+one, by testing short steps in every direction. Also \(b_t\ne0\) on
+a cut round by feasibility. These arguments apply inductively at any
+prefix admitting a common feasible point. The proof below ensures
+positivity after every update.
+
+The policy therefore uses one loss subgradient and one constraint
+value per round, with one constraint subgradient on cut rounds.
+Full feedback allows a deterministic choice, for example the subgradient
+of minimum norm. The bounds hold for any such oracle replies.
+The score needs only a scalar quadratic coefficient, a vector and a
+constant. The set is the ball intersected with at most \(N\) half-spaces.
+The integrals in~\eqref{eq:play} are exact.
+Section~\ref{sec:grid} gives a finite alternative and accounts
+for its arithmetic cost.
+
+\subsection{A convexity fact for reciprocal integrals}\label{sec:marginal}
+
+We give the special case of the Borell--Brascamp--Lieb inequality
+\cite{borell,bl} that we need. Integrating out one coordinate decreases
+the power by one. This explains the choice \(q=d+1\).
+
+\begin{lemma}[Marginals]\label{lem:marginal}
+Let \(H(s,x)\) be convex and bounded below by a positive constant on
+a bounded open convex domain \(U\), with \(x\in\R^l\).
+Put \(U_s=\{x:(s,x)\in U\}\). For \(p>l\), the function
+\[
+ s\longmapsto
+ \left(\int_{U_s}H(s,x)^{-p}\dd x\right)^{-1/(p-l)}
+\]
+is convex on the projected domain. The parameter \(s\) may be a vector.
 \end{lemma}
 
 \begin{proof}
-Choose \(x_0\) minimizing \(Z\). Put \(m=Z(x_0)\),
-\(\sigma=q+[m]_+\), and \(u(x)=(Z(x)-m)/\sigma\).
-For \(t\ge 0\) we have
-\(\sigma\le q+[m+\sigma t]_+\le\sigma(1+t)\).
-By~\eqref{eq:weights} the negative derivative of
-\(\log\phi(m+\sigma t)\) with respect to \(t\) lies between \(q/(1+t)\)
-and \(q\). Integrating and then using \(w/\phi\) gives
-\begin{equation}\label{eq:envelope}
- e^{-qt}\le\frac{\phi(m+\sigma t)}{\phi(m)}\le(1+t)^{-q},
- \qquad
- \frac{e^{-qt}}{1+t}\le\frac{w(m+\sigma t)}{w(m)}\le(1+t)^{-q}.
-\end{equation}
-These estimates also cover an interval that crosses zero.
-
-\smallskip
-\noindent\emph{One sublevel set.}
-Let \(S_r=\{x\in K:u(x)\le r\}\) and \(S=S_1\).
-For \(r\ge 1\) and \(x\in S_r\), convexity puts \(x_0+(x-x_0)/r\) in \(S\).
-Hence
-\begin{equation}\label{eq:dilate}
- S_r\subseteq x_0+r(S-x_0),\qquad |S_r|\le r^d|S|.
-\end{equation}
-Some finite \(r\ge1\) gives \(S_r=K\), so \(S\) has interior.
-Write \(Y(x)=n\cdot x\), \(Y_0=Y(x_0)\), \(c=Y(\bar x)\), and
-\(W=\max_S Y-\min_S Y>0\). Since \(x_0\in S\), the inclusion
-in~\eqref{eq:dilate} gives \(|Y-Y_0|\le rW\) throughout \(S_r\).
-
-\smallskip
-\noindent\emph{Upper bounds on mass and second moment.}
-Both normalized weights in~\eqref{eq:envelope} at \(t=u(x)\) are at most
-\(\max\{1,u(x)\}^{-q}\). For \(F=1\) or \(F=(Y-Y_0)^2\), integration of
-nonnegative functions in either order gives
+For \(l=1\), take two parameters \(s_0,s_1\). Write \(A_i\) for the
+integrals on their interval fibers and \(x_i(u)\), \(0<u<1\), for the
+quantiles of the densities \(H(s_i,\cdot)^{-p}/A_i\).
+Continuity and positivity give \(x_i'=A_i H_i^p\), where
+\(H_i=H(s_i,x_i(u))\). Write \(\langle\,\cdot\,\rangle\) for averaging
+with any fixed weights \(1-\theta,\theta\). At \(\langle s_i\rangle\),
+the increasing curve \(\langle x_i(u)\rangle\) lies in the fiber.
+Changing variables along it bounds the integral from below by
 \[
- \int_K F(x)\max\{1,u(x)\}^{-q}\dd x
- =\int_1^\infty q r^{-q-1}\int_{S_r}F(x)\dd x\dd r .
+ \int_0^1\frac{\langle A_iH_i^p\rangle}{\langle H_i\rangle^p}\dd u
+ \ \ge\ \langle A_i^{-1/(p-1)}\rangle^{-(p-1)} .
 \]
-The respective inner integrals are bounded by \(r^d|S|\) and
-\(r^{d+2}|S|W^2\). Both bounds can use the constant
-\[
- J=\int_1^\infty q r^{d+2-q-1}\dd r=\frac{q}{q-d-2}=\frac q2 .
-\]
-Suppressing the volume element, we conclude that
-\begin{equation}\label{eq:second}
- \begin{aligned}
- \int_K\phi(Z)&\le J\phi(m)|S|,\\
- \int_K(Y-c)^2w(Z)&\le\int_K(Y-Y_0)^2w(Z)
-                      \le Jw(m)|S|W^2 .
- \end{aligned}
-\end{equation}
-Centering at \(c\) minimizes the second moment since
-\(\int_K(Y-c)w(Z)=0\).
-
-\smallskip
-\noindent\emph{A lower bound on the first absolute moment.}
-Choose \(x_e\in S\) at whichever endpoint of the projection interval is
-farther from \(c\). Then \(|Y(x_e)-c|\ge W/2\).
-The set \(x_e+(S-x_e)/4\) lies in \(S\), has volume \(4^{-d}|S|\), and
-satisfies \(|Y-c|\ge W/4\) throughout. On \(S\), inequality~\eqref{eq:envelope}
-gives \(w(Z)\ge e^{-q}w(m)/2\ge w(m)/(2\cdot3^q)\). Thus
-\begin{equation}\label{eq:first}
- \int_K |Y-c|w(Z)\ge b_d\,w(m)|S|W .
-\end{equation}
-
-\noindent\emph{Transferring the estimate to \(\phi\).}
-The signed first moment about \(c\) vanishes, so each open side contributes
-half of the integral in~\eqref{eq:first}. On either side, Cauchy--Schwarz
-and~\eqref{eq:second} give
-\[
- \int_{K\cap H_\pm} w(Z)
- \ge\frac{\bigl(b_d w(m)|S|W/2\bigr)^2}{Jw(m)|S|W^2}
- =\frac{b_d^2}{4J}w(m)|S| .
-\]
-Since \(\phi(Z)/w(Z)=(q+[Z]_+)/q\ge \sigma/q=\phi(m)/w(m)\),
-multiplying by \(\phi(m)/w(m)\) and dividing by the upper bound on total
-\(\phi\)-mass in~\eqref{eq:second} gives the fraction
-\(b_d^2/(4J^2)=\kappa_d\). Neither the width \(W\) nor the scale of the
-score appears in this fraction.
+The first bound uses convexity. The second follows from H\"older's inequality
+applied to \(H_i=(A_i^{1/p}H_i) A_i^{-1/p}\).
+Taking the negative power proves the claim in one dimension.
+The resulting convex function is again bounded away from zero since
+all fiber lengths are bounded. Iterate on successive projections with
+exponents \(p-1,p-2,\ldots\), using Fubini's theorem.
 \end{proof}
 
-\section{Regret and the number of violations above tolerance}\label{sec:count}
+\subsection{A loss update at any step size}\label{sec:ordinary}
 
-Normalize the potential by the volume of \(B\), and write
+Suppose \(Z_t>0\) on \(K_t\). Consider the interpolation
 \[
- I_t=\frac1{\omega_d}\int_{K_t}\phi(Z_t(x))\dd x,\qquad
- v_t=[g_t(x_t)-\eps]_+,\quad E_t=\ind_{\{v_t>0\}},\quad N=\sum_{t=1}^T E_t .
+ H(s,x)=Z_t(x)+s\,a_t\cdot(x-x_t)+s^2/(4\lambda_t).
 \]
-A round can shrink \(K_t\) even if \(E_t=0\). Only when \(E_t=1\) do we
-need a lower bound on the fraction of mass removed.
+Joint convexity follows from the form of its quadratic part
+\[
+ \lambda_t\left\|x+\frac{s a_t}{2\lambda_t}\right\|^2
+       +\frac{s^2(1-\norm{a_t}^2)}{4\lambda_t}.
+\]
+As long as \(H(s,\cdot)>0\) on \(K_t\), the reciprocal of
+\(J(s)=\int_{K_t} H(s,x)^{-q}\dd x\) is convex by
+Lemma~\ref{lem:marginal}. Apply the lemma locally on open intervals
+of positivity and the interior of \(K_t\), whose boundary has volume
+zero. On compact subintervals the minimum is positive, so differentiation
+under the integral gives
+\[
+ J'(0)=-q\int_{K_t}a_t\cdot(x-x_t)Z_t(x)^{-q-1}\dd x=0 .
+\]
+Thus \(J(s)\le J(0)\) up to the first possible zero.
 
-\subsection{The loss update and the cut}
+A first zero at any finite \(s_0>0\) would contradict this bound even at a
+corner of \(K_t\). Let \(x_0\) realize it and put \(r=s_0-s\).
+For \(0<r<1\) the set \(x_0+r(K_t-x_0)\) has volume \(r^d|K_t|\), where \(|\cdot|\)
+denotes volume. On this set \(H(s,x)\le Lr\) for some finite \(L>0\)
+by Lipschitz continuity of the polynomial on \([0,s_0]\times K_t\).
+Hence \(J(s)\ge r^d|K_t|(Lr)^{-q}\to\infty\).
+We have proved \(H(s,\cdot)>0\) and \(J(s)\le J(0)\) for every \(s\ge0\).
+At \(s=1\) the extra curvature term in~\eqref{eq:update} can only
+increase the score. This proves positivity and \(I_{t+1}\le I_t\)
+when \(v_t=0\).
 
-For every \(z\in\R\) and \(|a|\le 1\),
-\begin{equation}\label{eq:scalar}
- \tfrac13\phi(z)\le\phi(z+a)\le\phi(z)-w(z)a+3a^2\phi(z).
-\end{equation}
-Indeed, \(|(\log\phi)'|\le 1\), so the values along the segment lie between
-\(e^{-1}\phi(z)\) and \(e\phi(z)\). On the negative branch
-\(\phi''=\phi\), and on the positive branch
-\(\phi''=(1+1/q)(1+z/q)^{-2}\phi\). Thus \(\phi''\le 2\phi\) wherever
-the second derivative exists. Integrating twice bounds the remainder
-by \(e\phi(z)a^2\). The derivative is continuous at zero, so splitting the
-integral there gives the same estimate for a crossing. Now use \(e<3\).
+\subsection{Cut rounds}\label{sec:mass}
 
-The increment \(a_t(x)=\eta(f_t(x)-f_t(x_t))\) has
-\(|a_t(x)|\le 2\eta\le 1\) by the diameter of \(B\). First update the score
-on the entire old set \(K_t\). Integrating the upper bound in~\eqref{eq:scalar}
-and applying~\eqref{eq:jensen} to the linear term yields
-\begin{equation}\label{eq:drift}
- \frac{1}{\omega_d}\int_{K_t}\phi(Z_{t+1}(x))\dd x\le (1+12\eta^2)I_t .
-\end{equation}
+To pay for a cut we first measure what it removes under the old score,
+then bound the effect of the simultaneous loss update.
 
-If \(v_t>0\), let \(y_t\) be the projection of \(x_t\) onto \(K_{t+1}\).
-Set \(\rho_t=\norm{x_t-y_t}\) and \(n_t=(x_t-y_t)/\rho_t\). We claim
-\begin{equation}\label{eq:separate}
- 0<v_t\le\rho_t\le 2,\qquad
- n_t\cdot(y-x_t)\le-\rho_t\quad(y\in K_{t+1}).
-\end{equation}
-The distance bound follows from \(g_t(y_t)\le\eps\) and Lipschitz continuity.
-For the second inequality, differentiate the squared distance from \(x_t\)
-to \(y_t+s(y-y_t)\) at \(s=0\) from the right. Minimality gives
-\(-2\rho_t\,n_t\cdot(y-y_t)\ge 0\), as required.
+\begin{lemma}[A cut through the action]\label{lem:mass}
+Let \(K\subset\R^d\) be a convex body and \(Z\) positive, continuous
+and convex on \(K\). Let \(c\) be the mean under density proportional
+to \(Z^{-q-1}\), \(q=d+1\). Each open half-space through \(c\) contains
+at least \(1/e\) of the integral of \(Z^{-q}\) on \(K\).
+\end{lemma}
 
-Thus \(K_{t+1}\) excludes the entire open side \(n_t\cdot(x-x_t)>0\).
-By Lemma~\ref{lem:mass}, the part of this side in \(K_t\) holds at least
-a fraction \(\kappa_d\) of the old \(\phi\)-mass. The lower bound
-in~\eqref{eq:scalar} preserves at least a third of that mass under the score
-update. We may therefore subtract \(\kappa_d I_t/3\) from~\eqref{eq:drift}
-on these rounds. On other rounds use \(K_{t+1}\subseteq K_t\). Since \(I_1=1\)
-and \(1+a\le e^a\), we obtain
-\begin{equation}\label{eq:recurrence}
+\begin{proof}
+Consider the body in \(\R^{d+1}\)
+\[
+ D=\{(rx,r):x\in K,\ 0<r\le1/Z(x)\}\cup\{0\}.
+\]
+The body is compact. For convexity, observe that for \(r>0\) its defining inequality is
+\(r Z(y/r)\le1\), the perspective of a convex function, with \(y/r\in K\).
+The change of variables \(y=rx\) contributes \(r^d\). Thus its volume
+is \(\int_K Z^{-q}/q\), and integration of \(r^{d+1}\) shows that its
+centroid lies on the ray \((rc,r)\). A half-space
+\(n\cdot(x-c)>0\) lifts to \(n\cdot(y-rc)>0\) through this centroid,
+with the same fraction of volume as of the original integral.
+
+For completeness, the required centroid bound of Gr\"unbaum
+\cite[\S3]{grunbaum} follows from Lemma~\ref{lem:marginal}.
+For a uniform point in \(D\), let \(Y\) be its projection onto a unit
+vector and put \(S(s)=\Pr(Y>s)\). On the interior of the projection
+interval, \(S^{-1/a}\) is convex for every \(a>0\). To see this, take \(H=1\)
+on the interior of \(D\) cut by \(Y>s\), with \(l=q\) and \(p=q+a\).
+This is a convex domain in the point and the parameter \(s\).
+Letting \(a\to\infty\) in \(a(S^{-1/a}-1)\) gives convexity of
+\(-\log S\). Since \(Y\) has a continuous distribution, \(S(Y)\)
+is uniform on \((0,1)\). Jensen's inequality gives
+\(-\log S(\mathbb EY)\le1\). Apply this argument in both directions.
+\end{proof}
+
+\paragraph{Paying for the loss on a cut round.}
+A cut is measured under the old score. To handle the change in density
+we use the ordinary-round calculation at \emph{twice} the step.
+In the notation of Section~\ref{sec:ordinary},
+\[
+ Z_{t+1}(x)=\frac{H(0,x)+H(2,x)}2+\frac\mu2\norm{x-x_t}^2
+          \ge\sqrt{H(0,x)H(2,x)}>0 .
+\]
+This identity is why a cut round costs \(1/(2\lambda_t)\) in the update.
+Apply Cauchy--Schwarz on the surviving set to get
+\begin{equation}\label{eq:contraction}
  \begin{aligned}
- I_{t+1}&\le(1+12\eta^2-\kappa_d E_t/3)I_t,\\
- I_{T+1}&\le\exp(12T\eta^2-\kappa_d N/3)=T^3 e^{-\kappa_d N/3}.
+ \omega_d I_{t+1}
+ &\le\left(\int_{K_{t+1}}H(0,x)^{-q}\dd x\right)^{1/2}
+      \left(\int_{K_{t+1}}H(2,x)^{-q}\dd x\right)^{1/2}\\
+ &\le \sqrt{1-1/e}\,J(0)\le\tfrac56\,\omega_d I_t .
  \end{aligned}
 \end{equation}
+Indeed the first integral is at most \((1-1/e)J(0)\) by
+Lemma~\ref{lem:mass} because~\eqref{eq:cut} excludes a whole open side
+through the action. The second is at most \(J(2)\le J(0)\).
+This completes the induction establishing that the policy is well defined.
 
-\subsection{Two lower bounds on the final potential}
+\section{Counting cuts and bounding regret}\label{sec:count}
 
-\paragraph{Counting rounds.}
-Every \(x\in B\) has \(Z_{T+1}(x)\le 2\eta T\le T\).
-The polynomial branch ensures that
-\(\phi(Z_{T+1}(x))\ge\phi(T)=(1+T/q)^{-q}\ge T^{-q}\) for \(T\ge 2\).
-The surviving ball in~\eqref{eq:copy} now gives
+Initially \(I_1\le T^q\). On \(B\), \(Z_1\le T\) and each update adds
+at most \(2+1+2=5\) since \(\lambda_t\ge1/2\).
+Together with the surviving ball~\eqref{eq:copy} and~\eqref{eq:contraction}
+this yields
 \[
- I_{T+1}\ge(2T)^{-d}T^{-q}\ge T^{-2d-q}.
+ (2T)^{-d}(6T)^{-q}\le I_{T+1}\le T^q(5/6)^N .
 \]
-Comparing with~\eqref{eq:recurrence} yields
+Thus
 \begin{equation}\label{eq:count}
- N\le B_d\log T,\qquad B_d=\frac{3(2d+q+3)}{\kappa_d}.
+ N\le U:=\min\left\{T,\frac{d\log(2T)+q\log(6T^2)}{\log(6/5)}\right\}
+   =O(d\log T).
 \end{equation}
-
-\paragraph{Controlling regret.}
-Take \(x^*\) minimizing cumulative loss over \(K_*\).
-At any \(x\in P(x^*)\) the cumulative loss exceeds that of \(x^*\) by at most
-\(T\eps=1\), so \(Z_{T+1}(x)\le-\eta\Reg_T+\eta\). For all \(z\),
-\(\phi(z)\ge e^{-z}\), since \(\log(1+z/q)\le z/q\) on the positive branch.
-Using~\eqref{eq:copy} and~\eqref{eq:recurrence} gives
+For any jointly feasible \(x^*\), strong convexity with parameter
+\(\mu\), including \(\mu=0\), gives
 \[
- (2T)^{-d}\exp(\eta\Reg_T-\eta)\le I_{T+1}\le T^3.
+ f_t(x^*)-f_t(x_t)\ge a_t\cdot(x^*-x_t)+\tfrac\mu2\norm{x^*-x_t}^2 .
 \]
-Taking logarithms and using \(\log(2T)\le 2\log T\) and \(T\log T\ge 1\),
-we obtain
+Use a minimizing \(x^*\) in \(0<Z_{T+1}(x^*)\) and sum~\eqref{eq:update}
+to conclude
 \begin{equation}\label{eq:regret}
- \Reg_T\le 1+\frac{d\log(2T)+3\log T}{\eta}
- \le (4d+7)\sqrt{T\log T}.
+ \Reg_T\le T^{-1}+\lambda+\sum_{t=1}^T\frac{1}{4\lambda_t}
+              +\sum_{t:v_t>0}\frac1{4\lambda_t}.
 \end{equation}
+For \(\mu=0\) this is \(\sqrt T+T^{-1}+N/(2\sqrt T)\).
+Even \(N\le T\) gives \(\Reg_T\le2\sqrt T\le3\sqrt{T\log T}\) for \(T\ge2\).
+One can also set \(\lambda=\sqrt{T+U}/2\) in this case.
+The same proof applies since \(Z_1\le T\) still holds, and minimizing
+\(\lambda+(T+U)/(4\lambda)\) gives
+\(\Reg_T\le T^{-1}+\sqrt{T+U}\).
+For \(\mu>0\), the sum over the cut rounds is largest if they come first.
+Using \(\sum_{t=1}^n 1/\lambda_t\le 2+(2/\mu)\log(1+\mu n)\)
+for \(n\ge1\) gives the claimed logarithmic regret with an additive
+\(O_{d,\mu}(\log\log(eT))\) term.
 
 \section{From cut depth to cumulative violation}\label{sec:volume}
 
 A deep cut can remove very little volume from a thin body. To account for
 depth uniformly, form the nested parallel bodies
 \[
- Q_t=K_t+2B=\{y+b:y\in K_t,\ \norm b\le 2\},
- \qquad 1\le t\le T+1 .
+ Q_t=K_t+2B=\{y+b:y\in K_t,\ \norm b\le2\},\qquad 1\le t\le T+1 .
 \]
-They enter only the analysis. If \(v_t>0\), then \(x_t+2B\subseteq Q_t\)
-since \(x_t\in K_t\). By~\eqref{eq:separate}, every \(z\in Q_{t+1}\) satisfies
+They enter only the analysis. If \(v_t>0\), then \(x_t+2B\subseteq Q_t\).
+With \(n_t=b_t/\norm{b_t}\), the cut in~\eqref{eq:cut} implies that
+every \(z\in Q_{t+1}\) satisfies
 \[
- n_t\cdot(z-x_t)\le 2-\rho_t\le 2-v_t .
+ n_t\cdot(z-x_t)\le 2-v_t/\norm{b_t}\le2-v_t .
 \]
-Thus the cap of \(x_t+2B\) beyond the plane at axial coordinate \(2-v_t\)
-lies in \(Q_t\setminus Q_{t+1}\).
+Here \(v_t\le2\) by feasibility and Lipschitz continuity.
+Thus the cap of \(x_t+2B\) beyond the plane at axial coordinate
+\(2-v_t\) lies in \(Q_t\setminus Q_{t+1}\).
 
 \medskip
 \noindent
@@ -499,17 +578,17 @@ lies in \(Q_t\setminus Q_{t+1}\).
 Write \(v=v_t\), so \(0<v\le 2\). Consider the cylinder of points
 \(x_t+a n_t+b\) with
 \[
- 2-v<a<2-v/2,\quad b\perp n_t,\quad \norm b\le\sqrt v.
+ 2-v<a<2-v/3,\quad b\perp n_t,\quad \norm b\le\sqrt v.
 \]
 These points lie in the cap because \(a\ge0\) and
 \[
- a^2+\norm b^2\le (2-v/2)^2+v=4-v+v^2/4\le 4 .
+ a^2+\norm b^2\le (2-v/3)^2+v=4-v/3+v^2/9\le 4 .
 \]
-The cylinder has length \(v/2\) and transverse radius \(\sqrt v\).
+The cylinder has length \(2v/3\) and transverse radius \(\sqrt v\).
 Its volume is therefore
 \[
- \frac{v}{2}\,\omega_{d-1}(\sqrt v)^{d-1}
- =\frac{\omega_{d-1}}{2}v^{(d+1)/2}.
+ \frac{2v}{3}\,\omega_{d-1}(\sqrt v)^{d-1}
+ =\frac{2\omega_{d-1}}{3}v^{(d+1)/2}.
 \]
 \end{minipage}\hfill
 \begin{minipage}[c]{0.375\linewidth}
@@ -519,11 +598,11 @@ Its volume is therefore
   \draw[densely dashed] (.79,-2) -- (.79,2.03) node[above] {\(2-v\)};
   \draw[->] (0,0) -- (2.44,0) node[right] {\(n_t\)};
   \fill (0,0) circle (1.25pt) node[left] {\(x_t\)};
-  \draw[line width=.7pt] (.79,-1.1) rectangle (1.395,1.1);
+  \draw[line width=.7pt] (.79,-1.1) rectangle (1.5967,1.1);
   \draw[<->] (.57,.01) -- (.57,1.1) node[midway,left] {\(\sqrt v\)};
   \draw[thin] (.46,1.1) -- (.79,1.1);
-  \draw[<->] (.8,-.70) -- (1.385,-.70);
-  \node[inner sep=0pt] at (1.0925,-.4) {\(v/2\)};
+  \draw[<->] (.8,-.70) -- (1.587,-.70);
+  \node[inner sep=0pt] at (1.1933,-.4) {\(2v/3\)};
   \node at (.20,-.85) {\(x_t+2B\)};
 \end{tikzpicture}
 \par\small Axial section of the removed cap.
@@ -534,77 +613,292 @@ The sets \(Q_t\setminus Q_{t+1}\) are disjoint and \(Q_1=3B\). Summing the
 volume estimates, with \(\beta=(d+1)/2\), gives
 \begin{equation}\label{eq:volume}
  \sum_{t=1}^T v_t^\beta
- \le\frac{2\cdot 3^d\omega_d}{\omega_{d-1}}\le 4\cdot 3^d .
+ \le\frac{3^{d+1}\omega_d}{2\omega_{d-1}}\le 3^{d+1} .
 \end{equation}
 The last step encloses the unit ball in a cylinder of length two and
 unit transverse radius, giving \(\omega_d\le 2\omega_{d-1}\).
 
-\begin{proof}[Completion of the proof of Theorem~\ref{thm:main}]
-For \(N>0\), convexity of \(r^\beta\) on \(r\ge 0\) applied to the \(N\)
-positive entries yields
-\[
- \sum_{t=1}^T v_t\le
- N^{1-1/\beta}\left(\sum_{t=1}^T v_t^\beta\right)^{1/\beta}.
-\]
-Both sides vanish for \(N=0\). Since \([g_t(x_t)]_+\le\eps+v_t\),
-\(T\eps=1\), and \(1-1/\beta=\alpha\), equations~\eqref{eq:count}
-and~\eqref{eq:volume} imply
+For \(N>0\), H\"older's inequality now gives
 \begin{equation}\label{eq:upper}
- V_T\le 1+(4\cdot 3^d)^{2/(d+1)}(B_d\log T)^\alpha
- \le D_d(\log T)^\alpha ,
- \quad D_d=2+(4\cdot 3^d)^{2/(d+1)}B_d^\alpha .
+ V_T\le 1+\sum_t v_t\le
+ 1+ N^\alpha\left(\sum_t v_t^\beta\right)^{1/\beta}
+ \le 1+9N^\alpha .
 \end{equation}
-Here \(2(\log T)^\alpha\ge 1\) for \(T\ge 2\). The policy qualifies
-in~\eqref{eq:value} by~\eqref{eq:regret}, so~\eqref{eq:upper} and the
-adversarial bound~\eqref{eq:lower} prove the theorem.
+For \(N=0\) we have \(V_T\le T\eps=1\).
+Here \((3^{d+1})^{1/\beta}=9\), so \(V_T\le1+9U^\alpha\).
+Equations~\eqref{eq:count}--\eqref{eq:upper} give both upper bounds.
+For \(C>1\), the regret bound for \(\mu=0\) is eventually at most
+\(C\sqrt T\). For \(C>1/(2\mu)\), the one for \(\mu>0\) is eventually
+at most \(C\log T\). In each case~\eqref{eq:lower} supplies the matching
+lower bound. This proves Theorem~\ref{thm:curved} and all but the
+exact-budget assertion of Theorem~\ref{thm:main}.
+
+\section{A finite first-order implementation}\label{sec:grid}
+
+The integrals specify a simple policy, but an exact integration oracle
+can be avoided. We give a coarse complexity bound to make the distinction
+between feedback and computation explicit.
+
+\begin{theorem}[Finite sums]\label{thm:finite}
+The simultaneous regret and violation upper bounds in Theorems~\ref{thm:main} and~\ref{thm:curved}
+hold with the same first-order feedback and \(T^{O(d^2)}\) real arithmetic
+operations and comparisons in total, including the computation of the
+actions. This model allows square roots and exact oracle replies.
+\end{theorem}
+
+\begin{proof}
+Use \(\lambda\) from Section~\ref{sec:policy}.
+Denote the ideal mean for the current state by \(c\). We will play
+an interior point \(x_t\) within \(\delta=1/(4T^2)\) of \(c\).
+Continue to count rounds with \(g_t(x_t)>\eps\).
+On these rounds cut at
+\(b_t\cdot(x-x_t)\le\eps/2-g_t(x_t)\).
+This preserves a ball of radius \(r=\eps/4\) about \((1-r)x^*\).
+The cut excludes the open side \(b_t\cdot(x-c)>0\), since
+\(\delta\le\eps/2\), and has depth at least \(v_t\) from the played point.
+
+Add \(\delta\) to the score increment in~\eqref{eq:update} on every round.
+For the actual subgradient \(a_t\), this score dominates the one obtained
+by centering its linear term at \(c\), since
+\(a_t\cdot(c-x_t)\ge-\delta\). The curvature term is nonnegative
+and is still centered at \(x_t\). Thus the ordinary and doubled-step
+estimates apply to this very state, with \(c\) in the linear term of
+\(H\). The regret allowance increases by \(T\delta\), and~\eqref{eq:count}
+holds with \(2T,6T^2\) replaced by \(4T,7T^2\).
+It remains to compute such an action at each step.
+
+\paragraph{Distance from the singularity.}
+Inductively \(I_t\le T^q\), \(0<Z_t\le7T\) on \(K=K_t\), and
+\(Z=Z_t\) is \(4T\)-Lipschitz on \(B\), by summing~\eqref{eq:update}.
+Contract the surviving ball towards a minimizer of \(Z\) on \(K\)
+by the factor \(m/(8T)\), where \(m=\min_K Z\).
+Every point in the image lies within \(m/(4T)\) of the minimizer. Hence
+\[
+ T^q\ge I_t\ge \left(\frac{rm}{8T}\right)^d(2m)^{-q},
+ \qquad m\ge \ell:=\left(\frac{r}{8T}\right)^d 2^{-q}T^{-q} .
+\]
+Here the choice \(q=d+1\) leaves exactly one inverse power of \(m\).
+
+\paragraph{Approximating the mean.}
+Put \(p=q+1\), \(w=Z^{-p}\), \(u=\delta\ell/(1024pT)\) and
+\(M=d/(ru)=2^{6d+15}d(d+2)T^{3d+5}\).
+Partition \([-1,1]^d\) into cubes of side
+\(1/M\). Keep the centers in the interior of \(K\) and play their
+weighted mean with weights \(w\).
+Let \(W\) be the union of the retained cubes and \(\pi(y)\) the center
+of the cube containing \(y\), ignoring ties on null sets.
+
+Write \(z+rB\subset K\) for the surviving ball and
+\(F_\pm(x)=z+(1\pm u)(x-z)\). Since every cube has diameter at most
+\(ru\),
+\[
+ F_-(K)\subset W\subset K+ru B\subset F_+(K)
+\]
+up to null sets. Indeed each point in the contracted set has a ball
+of radius \(ru\) in \(K\), and its cube center is at distance at most
+\(ru/2\). The inclusion \(rB\subset K-z\) gives the last step by convexity. In particular some centers are retained.
+For \(x\in K\) with \(F_\pm(x)\in W\), we have
+\(\norm{\pi(F_\pm(x))-x}\le 3u\), so
+\[
+ \left|\log\frac{(1\pm u)^d w(\pi(F_\pm(x)))}{w(x)}\right|
+ \le 2du+12pTu/\ell\le\delta/32 .
+\]
+The ratio therefore differs from one by at most \(\delta/16\).
+
+For any \(1\)-Lipschitz \(f:K\to[0,1]\), write
+\(A(f)=\int_K fw\) and \(D(f)=\int_W (fw)(\pi(y))\dd y\).
+For a lower bound on \(D(f)\), integrate over \(F_-(K)\).
+For an upper bound use \(F_+\) to pull \(W\) back to a subset of \(K\).
+In both changes of variables the weight error is at most
+\(\delta A(1)/16\), and the function error is at most
+\(3u(1+\delta/16)A(1)\). Nonnegativity thus gives
+\[
+ |D(f)-A(f)|\le(\delta/8) A(1),\qquad
+ \left|\frac{D(f)}{D(1)}-\frac{A(f)}{A(1)}\right|\le\delta/2 .
+\]
+Apply this to \(f(x)=(1+e\cdot x)/2\) for each unit vector \(e\).
+Equal cube volumes make \(D(f)/D(1)=f(x_t)\), proving
+\(\norm{x_t-c}\le\delta\). The mean is interior by convexity.
+
+Each of \((2M)^d\) centers per round requires \(O(d(T+1))\) operations
+for membership, the quadratic, integer powers and moment sums. Since
+\(\log M=O(d\log T)\), even scanning the whole grid on every round gives
+the stated bound. It is polynomial in \(T\) for fixed \(d\) and makes
+no claim on bit complexity.
 \end{proof}
 
-\section{Why the two weights differ}
+\section{The exact square-root budget}\label{sec:exact}
 
-Two examples explain the choice of weights in~\eqref{eq:weights}.
-First, consider taking the mean under \(\phi\) itself. On \(K=B\) let
-\(Y(x)=x_1\), \(Z(x)=1+Y(x)\), and let \(P\) have density proportional
-to \(\phi(Z)\). Then \(r(Y)=w(Z)/\phi(Z)=q/(q+1+Y)\) is strictly
-decreasing. For independent copies \(Y,Y'\) under \(P\),
-\[
- 2\operatorname{Cov}_P(Y,r(Y))
- =\mathbb E_P[(Y-Y')(r(Y)-r(Y'))]<0.
-\]
-With \(c=\mathbb E_P Y\), it follows that \(\int_B (Y-c)w(Z)<0\).
-For the linear loss \(Y\), the derivative at \(\eta=0\) of
-\(\int_B\phi(Z+\eta(Y-c))\) is therefore positive. This rules out a
-uniform quadratic growth estimate of the form~\eqref{eq:drift} at that mean.
+\subsection{The minimum possible regret}\label{sec:budget}
 
-Second, suppose we use \(w(z)=\phi(z)=e^{-z}\) everywhere. Give loss
-\(f_t(x)=x_1\) and zero constraint for \(T-1\) rounds. By reflection across
-\(x_1=0\), the density proportional to \(e^{-\eta(t-1)x_1}\) gives a mean
-with nonpositive first coordinate. Finish with \(f_T=0\) and \(g_T(x)=1-x_1\).
-The relaxed set now has \(x_1\ge 1-1/T\), so its final normalized potential
-is at most
+In the unconstrained linear game the value is \(\sqrt T\)
+\cite[Theorem~6]{abrt}. For the lower bound take unit linear loss vectors
+perpendicular to their running sum, choosing the sign to make the learner's
+loss nonnegative. The final sum has norm \(\sqrt T\), and zero constraints
+allow the opposite unit vector as comparator.
+For the upper bound in the full game, start at zero and after each play
+project \(x_t-a_t/\sqrt T\) onto \(B\). At boundary points a supporting vector
+\(a_t\) of norm at most one exists by taking a subsequential limit
+of interior subgradients. For any feasible \(x^*\), nonexpansiveness gives
 \[
- \exp\bigl(-\eta(T-1)(1-1/T)\bigr).
+ a_t\cdot(x_t-x^*)\le
+ \tfrac{\sqrt T}{2}\big(\norm{x_t-x^*}^2-\norm{x_{t+1}-x^*}^2\big)
+ +\tfrac{1}{2\sqrt T}.
 \]
-For our choice of \(\eta\), this decays faster than every inverse power of \(T\).
-The polynomial branch of~\eqref{eq:weights} supplies the lower bound needed
-in~\eqref{eq:count} even for such a final constraint.
+Summing and using \(\norm{x^*}\le1\) proves the upper bound.
+Thus the constraint on the policy in~\eqref{eq:value} is attainable
+even at \(R=\sqrt T\).
+
+\subsection{When the budget forces the action}
+
+Write \(d=m+2\), \(m\ge2\), and decompose the space as
+\(\R^m\times\R^2\). Let \(P\) project onto the first factor. All
+nontrivial constraints below are affine cuts on \(Px\). The last two
+coordinates allow the adversary to complete a partially played game
+without changing the first \(m\) coordinates of the sum of loss vectors.
+
+\begin{lemma}[Forced play]\label{lem:force}
+Consider a policy with worst-case regret at most \(n=\sqrt T\).
+Suppose a history of \(t-1\) linear losses with vectors \(a_i\) has
+learner loss zero and
+\[
+ y=-\frac{1}{n}\sum_{i<t} a_i,\qquad \norm{y}^2=(t-1)/T .
+\]
+If \(Py\) strictly satisfies all previous nontrivial cuts, then \(x_t=y\).
+\end{lemma}
+
+\begin{proof}
+Take a unit vector \(b\) in the last plane perpendicular to \(y\).
+As a test continuation, choose any unit loss vector \(a\) near \(b\)
+and impose zero constraints from now on. On each remaining round take
+a unit vector in the last plane perpendicular to the current sum of
+loss vectors, with sign making the learner's loss nonnegative. The final
+sum \(S\) satisfies
+\[
+ \norm S^2=T-2n\,a\cdot y,\qquad
+ P(-S/\norm S)=\frac{n Py-Pa}{\sqrt{T-2n\,a\cdot y}} .
+\]
+Both quantities are independent of the future sign choices.
+At \(a=b\) the last expression equals \(Py\), so strict feasibility
+makes \(-S/\norm S\) feasible for all \(a\) in a neighborhood of \(b\).
+Thus the budget requires
+\[
+ a\cdot x_t+\sqrt{T-2n\,a\cdot y}\le n .
+\]
+Taking \(a=b\) and \(a=-b\) (the same argument applies there)
+gives \(b\cdot x_t=0\). The left side therefore has a local maximum
+at \(b\) on the unit sphere. Its derivative along every tangent \(w\)
+is \(w\cdot(x_t-y)=0\). Since \(b\cdot(x_t-y)=0\) as well, \(x_t=y\).
+The test continuations need only share the history up to the play.
+\end{proof}
+
+\subsection{A path with many shallow cuts}\label{sec:path}
+
+We now choose the actual losses. Always use a unit vector perpendicular
+to the past sum. By Lemma~\ref{lem:force}, as long as the projected
+state \(Py\) stays strictly feasible for past cuts, the learner keeps
+paying zero and the next state is \(y-a_t/n\). We first spend
+\(\lceil T/2\rceil\) rounds in the last plane with zero constraints.
+
+Thereafter we can prescribe any step \(w\) of \(Py\) with
+\(\norm w\le1/(4n)\), provided the projected path stays in \(\norm{Py}\le1/4\).
+Indeed write \(y=(p,z)\), so \(\norm z\ge\sqrt{1/2-1/16}\).
+Choose the last-plane increment \(u\) to satisfy
+\[
+ z\cdot u=-p\cdot w,\qquad \norm u^2=n^{-2}-\norm w^2 .
+\]
+The required component along \(z\) has length at most
+\(\norm p\norm w/\norm z\), less than the prescribed length of \(u\).
+The other component completes the step. Then \(a_t=-n(w,u)\) is
+unit and perpendicular to \(y\). In particular \(\norm{y+(w,u)}^2=t/T\).
+
+Use Section~\ref{sec:directions} in dimension \(m\), with
+\(k=\lfloor c_m T^{1/(2m)}\rfloor\) for a sufficiently small constant
+\(c_m>0\). Travel from zero to \(z_1/4\). At each \(z_j/4\), travel
+radially to \((r_j-h/2)u_j/4\), then directly to the next tip \(z_{j+1}/4\)
+if there is one. Subdivide each segment into equal steps of length at
+most \(1/(4n)\), using the least possible number of steps.
+
+During a radial step from \(p\) to \(p'=p-\delta u_j\), reveal the cut
+\[
+ g_t(x)=u_j\cdot(Px-p)+\delta/2 .
+\]
+It charges \(\delta/2\) at the forced play and leaves \(p'\) strictly
+feasible. All subsequent points of this radial segment remain strictly
+feasible. By~\eqref{eq:lag}, every later tip has projection on \(u_j\)
+at most \((r_j-h)/4\), strictly below the last radial endpoint.
+The later radial endpoints also satisfy the cuts, since the thresholds
+are positive and those endpoints are contractions towards zero.
+Convexity covers every connecting segment. All other rounds have zero
+constraint. These observations justify the induction and show that the
+origin is jointly feasible.
+
+There are \(O_m(k^{m+1})\) segments, each except the first of length
+\(O_m(1/k)\) by~\eqref{eq:lag}. The number of steps is at most
+\(O_m(k^{m+1}+n k^m)\), which fits in \(\lfloor T/2\rfloor\) for
+small enough \(c_m\) and large \(T\), since \(m\ge2\).
+Pad with zero functions. Each radial segment contributes \(h/16\),
+so
+\[
+ V_T\ge Mh/16=k^{m-1}/64
+      =\Omega_d(T^{(d-3)/(2(d-2))}) .
+\]
+This proves the remaining assertion of Theorem~\ref{thm:main}.
+The distinction between exact and slightly larger regret budgets arises
+already with linear losses and affine constraints.
 
 \section*{Computational checks}
-The companion Python script evaluates finite instances of the grid,
-the phase schedule, the potential inequalities, and the cap estimate.
-It integrates the weights exactly on truncated cones and follows the policy
-on a three-dimensional ball with three adaptive cuts leaving a single
-feasible point. These checks use integers, rational numbers, and rational
-bounds for exponentials. The proofs above hold independently of the tests.
+The companion script checks finite instances of the ordered grid,
+phase lengths, quadratic inequalities, cap geometry and projected path.
+It also bounds weighted integrals on a three-dimensional ball by rational
+intervals and tests the mesh parameters and forced-play inequalities.
+The proofs are independent of these checks.
 
 \section*{AI Disclosure}
 Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
 
-\begin{thebibliography}{9}
-\bibitem{sv}
-Abhishek Sinha and Rahul Vaze.
-\newblock Optimal algorithms for online convex optimization with adversarial constraints.
-\newblock \emph{Advances in Neural Information Processing Systems} 37 (2024), 41274--41302.
-\newblock \href{https://doi.org/10.52202/079017-1306}{doi:10.52202/079017-1306}.
+\begin{thebibliography}{99}
+\bibitem{abrt}
+Jacob Abernethy, Peter L. Bartlett, Alexander Rakhlin and Ambuj Tewari.
+\newblock \href{https://www.learningtheory.org/colt2008/papers/111-Abernethy.pdf}{Optimal strategies and minimax lower bounds for online convex games}.
+\newblock In \emph{Proceedings of the 21st Annual Conference on Learning Theory}, 2008, 415--424.
+
+\bibitem{plane}
+Haricharan Balasundaram, Karthick Krishna Mahendran and Rahul Vaze.
+\newblock Breaking the \(O(\sqrt T)\) cumulative constraint violation barrier
+while achieving \(O(\sqrt T)\) static regret in constrained online convex optimization.
+\newblock \href{https://arxiv.org/abs/2603.20671}{arXiv:2603.20671}, 2026.
+
+\bibitem{projection}
+Haricharan Balasundaram, Karthick Krishna Mahendran and Rahul Vaze.
+\newblock Lower bound on the cumulative constrained violation for the
+OGD+Projection algorithm for constrained online convex optimization (COCO).
+\newblock \href{https://arxiv.org/abs/2607.10808}{arXiv:2607.10808}, 2026.
+
+\bibitem{borell}
+Christer Borell.
+\newblock Convex set functions in \(d\)-space.
+\newblock \emph{Periodica Mathematica Hungarica} 6 (1975), no.~2, 111--136.
+\newblock \href{https://doi.org/10.1007/BF02018814}{doi:10.1007/BF02018814}.
+
+\bibitem{bl}
+Herm Jan Brascamp and Elliott H. Lieb.
+\newblock On extensions of the Brunn--Minkowski and Pr\'ekopa--Leindler
+theorems, including inequalities for log concave functions, and with an
+application to the diffusion equation.
+\newblock \emph{Journal of Functional Analysis} 22 (1976), no.~4, 366--389.
+\newblock \href{https://doi.org/10.1016/0022-1236(76)90004-5}{doi:10.1016/0022-1236(76)90004-5}.
+
+\bibitem{grunbaum}
+Branko Gr\"unbaum.
+\newblock Partitions of mass-distributions and of convex bodies by hyperplanes.
+\newblock \emph{Pacific Journal of Mathematics} 10 (1960), no.~4, 1257--1261.
+\newblock \href{https://doi.org/10.2140/pjm.1960.10.1257}{doi:10.2140/pjm.1960.10.1257}.
+
+\bibitem{chasing}
+Dhruv Sarkar and Aprameyo Chakrabartty.
+\newblock Nested convex-body chasing for online optimization with evolving feasible sets.
+\newblock \href{https://arxiv.org/abs/2608.29074v2}{arXiv:2608.29074v2}, 2026.
 
 \bibitem{geometry}
 Dhruv Sarkar and Abhishek Sinha.
@@ -615,5 +909,12 @@ Dhruv Sarkar and Abhishek Sinha.
 Dhruv Sarkar and Abhishek Sinha.
 \newblock \(\widetilde{O}(\sqrt T)\) regret and polylogarithmic constraint violation for COCO.
 \newblock \href{https://arxiv.org/abs/2610.03983v2}{arXiv:2610.03983v2}, 2026.
+
+\bibitem{sv}
+Abhishek Sinha and Rahul Vaze.
+\newblock Optimal algorithms for online convex optimization with adversarial constraints.
+\newblock \emph{Advances in Neural Information Processing Systems} 37 (2024), 41274--41302.
+\newblock \href{https://doi.org/10.52202/079017-1306}{doi:10.52202/079017-1306}.
+
 \end{thebibliography}
 \end{document}

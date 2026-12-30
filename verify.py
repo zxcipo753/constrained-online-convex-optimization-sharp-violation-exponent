@@ -7,9 +7,8 @@ They complement the general arguments in the proof.
 """
 
 from fractions import Fraction as F
-from functools import lru_cache
 from itertools import product
-from math import comb, factorial, isqrt
+from math import ceil, isqrt
 
 
 def check(ok, name):
@@ -34,23 +33,27 @@ def lift(a, s):
     return tuple(2 * s * x for x in a) + (s * s - n,), s * s + n
 
 
-def schedule(d, M, H):
-    # Set T = 128^(4M). Since exp(5) > 128, log(T) < 20M. Use a larger
-    # integer regret budget and hence longer allowances than in the proof.
-    A = 128
-    T = pow(A, 4 * M)
-    budget = (4 * d + 7) * pow(A, 2 * M) * (isqrt(20 * M) + 1)
-    first = 4 * (budget + 1) * H
-    n, weighted, total = first, 0, 0
+def schedule(M, H):
+    # R+1 = A^M and T/(R+1)=A^(2M). For the theorem grids this gives
+    # exactly the specified k, without evaluating a logarithm.
+    A = 256
+    power = A ** M
+    R, T = power - 1, power ** 3
+    check(216 * A * (A + 1) < (A - 1) ** 3, "infinite debt bound")
+    check(216 * 128 * 129 >= 127 ** 3, "negative control for the debt bound")
+    for inverse_scale in (2, 4, 32):  # 1/sigma at mu = 0, 1/2, 15/16
+        first = 4 * (R + 2 * M + 1) * H * inverse_scale ** 2
+        total = first * (power - 1) // (A - 1)
+        check(total <= T, "phase horizon at the test budget")
+        check(T > 2 * H * inverse_scale, "hit exceeds tolerance")
+        check(3 * first > 8 * H * inverse_scale ** 2 * (R + 2 * M),
+              "a missed phase exceeds the regret budget")
+    # cost = sum_{i<j} A^(i-1) (j-i)^2, before multiplying by 27*sigma^2*h*n1.
+    n, cost = 1, 0
     for j in range(1, M + 1):
-        # weighted = sum_{i<j} n_i (j-i)^2, before multiplying by 9h.
-        check(72 * weighted < n, "earlier comparator loss below one eighth of the phase scale")
-        check(n - 18 * weighted > 2 * H * budget, "failed phase must exceed budget")
-        total += n
-        weighted = A * weighted + first * j * j
+        check(216 * cost < n, "finite phase debt")
+        cost = A * cost + j * j
         n *= A
-    check(total == first * (pow(A, M) - 1) // (A - 1) <= T, "phase horizon")
-    check(T > 2 * H, "hit depth must exceed 1/T")
 
 
 def grid(d, k, s):
@@ -89,18 +92,18 @@ def grid(d, k, s):
             gap = ri * den - rj * num
             check(gap >= den, "later tip cut off")
             check(gap <= 9 * pow(j - i, 2) * den, "9h times squared lag exceeded")
+            # Squared tip distance scaled by H^2*den.
+            distance = (ri - rj) ** 2 * den + 2 * ri * rj * (den - num)
+            check(distance <= 17 * (j - i) ** 2 * H * den, "quadratic lag")
             pairs += 1
     M = len(phases)
-    check(F(M, 2 * H) == F(pow(k, p), 8), "total violation")
-    schedule(d, M, H)
+    check(F(M, 16 * H) == F(k ** p, 64), "radial contribution")
+    schedule(M, H)
     return M, pairs
 
 
 def lower():
     """Check the grid traversal and stopping argument in Section 2."""
-    check(sum(F(pow(5, i), factorial(i)) for i in range(11)) > 128, "exp(5)")
-    check(72 * 128 * 129 < pow(127, 3), "infinite debt bound")
-    check(72 * 64 * 65 >= pow(63, 3), "weaker ratio should fail the 1/8 test")
     coarse_grids = [grid(d, 3, 4) for d in (2, 3)]
     check(sum(m for m, _ in coarse_grids) == 192, "coarse grid phase count")
     tests = coarse_grids + [
@@ -119,221 +122,182 @@ def lower():
     )
 
 
-@lru_cache(None)
-def exp_bounds(t):
-    """For t>=0 sum through term 36 and bound the rest by a geometric series."""
-    check(0 <= t <= 3, "exponential enclosure range")
-    term = total = F(1)
-    for i in range(1, 37):
-        term = term * t / i
-        total += term
-    return total, total + (term * t / 37) / (1 - F(t, 38))
-
-
-def phi_bounds(z, q):
-    if z < 0:
-        return exp_bounds(-z)
-    value = pow(1 + F(z, q), -q)
-    return value, value
-
-
-def scalar():
-    """Check the scaled derivative bounds and both sides of the loss update."""
-    updates = crossings = 0
-    for d in (2, 3, 8, 20):
-        q = d + 4
-        for m, u in product(
-            (-2 * q, -1, -F(1, 8), 0, 1, pow(2, 80)),
-            (0, F(1, pow(2, 40)), F(1, 8), 1, 2, pow(2, 40)),
-        ):
-            sigma = q + max(m, 0)
-            z = m + sigma * u
-            check(sigma <= q + max(z, 0) <= sigma * (1 + u), "scaled log derivative")
-        for z, a in product(
-            (-2, -1, -F(1, 2), -F(1, 8), 0, F(1, 16), F(1, 2), 1, 9, pow(2, 40)),
-            (F(i, j) for i, j in product((-1, 1), (1, 2, 4, pow(2, 20)))),
-        ):
-            lo, hi = phi_bounds(z, q)
-            new_lo, new_hi = phi_bounds(z + a, q)
-            factor = 1 - a * F(q, q + max(z, 0)) + 3 * a * a
-            check(hi / 3 <= new_lo and new_hi <= lo * factor, "two-sided update")
-            updates += 1
-            crossings += z * (z + a) < 0
-    check(crossings > 0, "no strict branch crossings")
-    print(f"PASS scalar inequalities | {updates} updates, {crossings} strict branch crossings")
-
-
-def constants(d):
-    q = d + 4
-    J = F(q, q - d - 2)
-    b = F(1, 2 * pow(3, q) * pow(4, d + 1))
-    kappa = pow(b / q, 2)
-    check(kappa == b * b / (4 * J * J), "side probability constant")
-    return q, J, b, kappa
-
-
-def integral(q, power, n, offset, slope, left, right):
-    """Integrate r^n*(1+(offset+slope*r)/q)^(-power) on an interval."""
-    a = q + offset
-    low, high = a + slope * left, a + slope * right
-    check(left <= right and q <= low <= high, "polynomial branch")
-    if slope == 0:
-        return (pow(right, n + 1) - pow(left, n + 1)) / (n + 1) * pow(a / q, -power)
-    # Substitute u=a+slope*r and expand (u-a)^n.
-    check(power > n + 1, "unexpected logarithmic integral")
-    poly = F(0)
-    for i in range(n + 1):
-        e = i - power + 1
-        poly += comb(n, i) * pow(-a, n - i) * (pow(high, e) - pow(low, e)) / e
-    return pow(q, power) * poly / pow(slope, n + 1)
-
-
-def cone(d, m, slope, tau):
-    """Integrate exactly on 0<=r<=1, x=(L*r,y), |y_i|<=delta*r.
-
-    The score m+slope*[r-tau]_+ is convex and nonnegative. The axial
-    marginal of Lebesgue measure is L*(2*delta)^(d-1)*r^(d-1) dr.
-    """
-    q, J, b, kappa = constants(d)
-    m, slope, tau = map(F, (m, slope, tau))
-
-    def moment(power, j, end):
-        # Integrate r^(d-1+j) (1+Z(r)/q)^(-power) from 0 to end.
-        n = d - 1 + j
-        v = integral(q, power, n, m, F(0), F(0), min(end, tau))
-        if end <= tau:
-            return v
-        return v + integral(q, power, n, m - slope * tau, slope, tau, end)
-
-    P = moment(q, 0, F(1))
-    w0, w1, w2 = (moment(q + 1, j, F(1)) for j in range(3))
-    c = w1 / w0
-    check(0 < c < 1, "interior barycenter")
-    Pleft = moment(q, 0, c)
-    wleft, firstleft = (moment(q + 1, j, c) for j in (0, 1))
-    absleft = c * wleft - firstleft
-    absright = (w1 - firstleft) - c * (w0 - wleft)
-    check(absleft == absright > 0, "absolute first moments")
-    width = min(F(1), tau + (q + m) / slope) if slope else F(1)
-    pm, wm = pow(1 + m / q, -q), pow(1 + m / q, -q - 1)
-    for L, delta in [(F(1), F(1)), (F(1), F(1, pow(2, 256))), (F(1, pow(2, 256)), F(1))]:
-        scale = L * pow(2 * delta, d - 1)
-        volume, W = scale * pow(width, d) / d, L * width
-        check(0 < scale * P <= J * pm * volume, "normalizer")
-        second = scale * pow(L, 2) * (w2 - 2 * c * w1 + c * c * w0)
-        check(0 < second <= J * wm * volume * pow(W, 2), "directional variance")
-        check(2 * L * scale * absleft >= b * wm * volume * W, "absolute moment")
-        for ps, ws in [(Pleft, wleft), (P - Pleft, w0 - wleft)]:
-            check(pow(scale * L * absleft, 2) <= second * scale * ws, "Cauchy-Schwarz")
-            check(ps >= pm * ws / wm and ps >= kappa * P, "mass transfer")
-    return 3
-
-
-def continuous():
-    """Evaluate the directional mass estimates of Lemma 2 on truncated cones."""
-    cases = 0
-    for d, m, slope, tau in product(
-        (2, 3, 5, 8), (0, pow(2, 20)), (0, F(1, 32), 32, pow(2, 35)), (0, F(1, 5))
-    ):
-        cases += cone(d, m, slope, tau)
-    print(
-        f"PASS continuous mass | {cases} exact cone cases, "
-        "axial and transverse scales down to 2^-256"
-    )
+def quadratic():
+    """Test the loss extension and both update costs on rational examples."""
+    for mu, r in product((F(0), F(1, 2), F(255, 256)), (F(3, 4), F(1))):
+        sigma = (1 - mu) / 2
+        y = sigma * r
+        c = 1 - mu - mu * y
+        check(sigma <= c <= 2 * sigma and mu * (1 + sigma) <= 1,
+              "tip slope and padding")
+        for x, b in product((F(-1), y - sigma / 20, y, F(1)), (F(0), F(1, 8))):
+            gap = mu * (x * x + b * b - y * y) / 2 - (1 - mu) * (x - y)
+            check(gap == c * (y - x) + mu * ((x - y) ** 2 + b * b) / 2,
+                  "quadratic loss gap")
+    check(F(2, 3) < F(5, 6) ** 2, "cut factor using e < 3")
+    for lam, s in product((F(1, 2), F(7, 3), F(512)),
+                          (F(-1), F(0), F(1, 16), F(1), F(2))):
+        # Scalar expression in the worst direction with ||a||=1.
+        for r in (F(-2), -s / (2 * lam), F(0), F(1, 3)):
+            check(lam * r * r + s * r + s * s / (4 * lam)
+                  == lam * (r + s / (2 * lam)) ** 2, "joint square")
+            z = lam * r * r + F(1, 16)
+            doubled = z + 2 * r + 1 / lam
+            updated = z + r + 1 / (2 * lam)
+            check(2 * updated == z + doubled and updated ** 2 >= z * doubled > 0,
+                  "cut update at the midpoint")
+    print("PASS quadratic losses and potential update")
 
 
 def ball_game():
-    """Run the exact policy on a 3-ball. The last constraint forces x*=e_1.
+    """Enclose the first two rounds in dimension 3 with T=4 and lambda=1.
 
-    T=64 and r=x[0]. On rounds 1..3, f(r)=r/(8*eta), so the score
-    increment is rational. We have eta>=1/8 because log(64)>4.
-    With g(r)=cut+1/T-r the new relaxed domain has r>=cut. Pad with
-    zero functions, which leave the state and its integral unchanged.
+    First use f=-x_1, g=0, then f=0, g=1-x_1. Subsequent functions are zero.
+    For r=x_1, a score is ||x||^2 + b*r + c. Integrating over the transverse
+    disk gives pi*(A^(1-p)-B^(1-p))/(p-1), where A=r^2+b*r+c and B=1+b*r+c.
+    Bound each term on dyadic intervals, rounding outward to a fixed grid.
     """
-    q, _, _, kappa = constants(3)
-    check(pow(exp_bounds(F(1))[1], 4) < 64, "loss Lipschitz bound")
-    eps, step = F(1, 64), F(1, 8)
-    offset, slope, left = F(0), F(0), F(-1)
+    unit = 2 ** 48
+    count = 1024
+    def slices(b, c, power, start=-count):
+        def inverse(z):
+            # floor and ceiling of unit*z^(1-power)
+            scaled = unit / z ** (power - 1)
+            return scaled.numerator // scaled.denominator, ceil(scaled)
 
-    def moment(power, n, right=F(1)):
-        # Normalized ball slice has mass (3/4)*(1-r^2) dr.
-        def term(j):
-            return integral(q, power, j, offset, slope, left, right)
+        for i in range(start, count):
+            left, right = F(i, count), F(i + 1, count)
+            vertex = max(left, min(right, -F(b, 2)))
+            amin = vertex ** 2 + b * vertex + c
+            amax = max(x ** 2 + b * x + c for x in (left, right))
+            bmin, bmax = sorted(1 + b * x + c for x in (left, right))
+            check(0 < amin <= amax and amin <= bmin, "slice domain")
+            low = max(0, inverse(amax)[0] - inverse(bmin)[1])
+            high = inverse(amin)[1] - inverse(bmax)[0]
+            check(0 <= low <= high, "outward rounding")
+            yield i, low, high
 
-        return F(3, 4) * (term(n) - term(n + 2))
+    # Common factors cancel in each comparison. Symmetry gives x_1=0.
+    old = sum(lo for _, lo, _ in slices(0, F(1, 4), 4))
+    mass = list(slices(-1, F(1, 2), 4))
+    lo, hi = sum(a for _, a, _ in mass), sum(b for _, _, b in mass)
+    check(0 < lo <= hi < old, "reciprocal integral on ordinary round")
+    den_lo = den_hi = num_lo = num_hi = 0
+    for i, a, b in slices(-1, F(1, 2), 5):
+        den_lo += a
+        den_hi += b
+        num_lo += i * (a if i >= 0 else b)
+        num_hi += (i + 1) * (b if i >= 0 else a)
+    check(num_lo > 0 and den_lo > 0, "positive axial moment")
+    lower = F(num_lo, count * den_hi)
+    upper = F(num_hi, count * den_lo)
+    check(0 < lower < upper < F(3, 4), "second action and strict cut")
+    left_mass = sum(a for i, a, _ in mass if F(i + 1, count) <= lower)
+    right_mass = sum(a for i, a, _ in mass if F(i, count) >= upper)
+    check(8 * min(left_mass, right_mass) >= 3 * hi, "both sides above 3/8")
+    # The relaxed cut is r>=3/4. Its score increment is 1/(2*lambda)=1/2.
+    after = sum(b for _, _, b in slices(-1, F(1), 4, 3 * count // 4))
+    check(0 < 6 * after <= 5 * lo, "simultaneous update and deletion")
+    print("PASS rational enclosures for a 3-ball with a singleton comparator")
 
-    potential = moment(q, 0)
-    check(potential == 1, "initial ball normalization")
-    for t in range(1, 4):
-        play = moment(q + 1, 1) / moment(q + 1, 0)
-        cut = (1 + play) / 2 if t < 3 else 1 - eps
-        check(left < play < cut <= 1 - eps, "valid adaptive hit")
-        oldside = moment(q, 0, play)
-        check(kappa * potential <= oldside <= (1 - kappa) * potential, "ball cut sides")
-        offset, slope, left = offset - step * play, slope + step, cut
-        updated = moment(q, 0)
-        check(updated <= (1 + 12 * pow(step, 2) - kappa / 3) * potential, "online recurrence")
-        potential = updated
-    check(left + eps == 1, "singleton feasible comparator")
-    phi_at_tip = pow(1 + (offset + slope) / q, -q)
-    check(
-        potential >= pow(eps / 2, 3) * phi_at_tip >= F(1, pow(64, 6 + q)),
-        "final integral on relaxed neighborhood",
-    )
-    print("PASS exact 3-ball game | 3 adaptive cuts, 61 zero rounds, singleton comparator")
+
+def forced_path():
+    """Check the projection and step conditions for the m=2 path in d=4."""
+    k = 3
+    n = 256
+    T = n * n
+    h = F(1, 4 * k * k)
+    directions = []
+    for i in range(k):
+        v, den = lift((i,), k)
+        directions.append(tuple(F(j, den) for j in v))
+    p = (F(0), F(0))
+    t, cost = T // 2, F(0)
+    cuts = []
+
+    def move(target, normal=None):
+        nonlocal p, t, cost
+        delta = tuple(y - x for x, y in zip(p, target))
+        square = dot(delta, delta) * (4 * n) ** 2
+        steps = isqrt(square.numerator // square.denominator)
+        steps += steps * steps < square
+        check(steps > 0 and (steps - 1) ** 2 < square <= steps ** 2, "subdivision")
+        w = tuple(v / steps for v in delta)
+        for _ in range(steps):
+            zz = F(t, T) - dot(p, p)
+            uu = F(1, T) - dot(w, w)
+            check(dot(p, p) <= F(1, 16) and zz >= F(7, 16), "available last plane")
+            check(dot(p, w) ** 2 < zz * uu, "orthogonal completion exists")
+            if normal is not None:
+                depth = -dot(w, normal) / 2
+                side = dot(p, normal) - depth
+                check(depth > 0 and side > 0, "strict hit with feasible origin")
+                cost += depth
+            p = tuple(x + v for x, v in zip(p, w))
+            if normal is not None:
+                check(dot(p, normal) == side - depth, "strictly feasible after cut")
+            t += 1
+        check(p == target, "target reached")
+        if normal is not None:
+            # The last cut on this segment is the strongest one.
+            cuts.append((normal, side))
+        check(all(dot(p, a) < b for a, b in cuts), "all prior cuts at each endpoint")
+
+    for level in range(k * k):
+        r = 1 - level * h
+        for u in directions[::1 if level % 2 == 0 else -1]:
+            move(tuple(x * r / 4 for x in u))
+            move(tuple(x * (r - h / 2) / 4 for x in u), u)
+    check(t <= T and cost == F(k, 64), "path horizon and violation")
+    print("PASS projected path and strict feasibility")
 
 
-def grid_updates():
-    """Test centering and deletion on finite grids, including a control using phi."""
-    q, _, _, kappa = constants(2)
-    eta = F(1, 16)
-    pts = [(F(i, 3), F(j, 3)) for i, j in product(range(-2, 3), repeat=2) if i * i + j * j <= 5]
-    linear = nonlinear = 0
-    for m in (1, 4, 16):
-        z = [m + x + y / 4 for x, y in pts]
-        phi = [pow(1 + t / q, -q) for t in z]
-        w = [pow(1 + t / q, -q - 1) for t in z]
-        for n in [(1, 0), (0, 1), (F(3, 5), F(4, 5))]:
-            v = [dot(n, pt) for pt in pts]
-            c, wrong = dot(v, w) / sum(w), dot(v, phi) / sum(phi)
-            check(dot([x - wrong for x in v], w) != 0, "wrong center negative control")
-            for sign in (-1, 1):
-                gone = [i for i, x in enumerate(v) if sign * (x - c) > 0]
-                oldgone = sum(phi[i] for i in gone)
-                check(oldgone >= kappa * sum(phi), "discrete side mass")
-                for hinge in (False, True):
-
-                    def loss(x, sign=sign, hinge=hinge):
-                        return max(0, sign * x) if hinge else sign * x
-
-                    dz = [eta * (loss(x) - loss(c)) for x in v]
-                    if hinge:
-                        check(dot(dz, w) > 0, "strict Jensen improvement")
-                        nonlinear += 1
-                    else:
-                        check(dot(dz, w) == 0, "linear cancellation")
-                        linear += 1
-                    newz = [t + a for t, a in zip(z, dz)]
-                    check(min(newz) >= 0, "polynomial update domain")
-                    new = [pow(1 + t / q, -q) for t in newz]
-                    removed = sum(new[i] for i in gone)
-                    check(removed >= oldgone / 3, "post-update deletion")
-                    check(sum(new) <= (1 + 12 * pow(eta, 2)) * sum(phi), "drift bound")
-                    check(
-                        sum(new) - removed <= (1 + 12 * pow(eta, 2) - kappa / 3) * sum(phi),
-                        "simultaneous update and deletion",
-                    )
-    print(f"PASS discrete updates | {linear} linear, {nonlinear} hinge, wrong-center control")
+def mesh_and_perturbations():
+    """Check grid parameters, then test deviations in a four-dimensional state."""
+    for d, t in product((2, 3, 7, 20), (2, 3, 16, 129)):
+        q, p = d + 1, d + 2
+        r, delta = F(1, 4 * t), F(1, 4 * t ** 2)
+        ell = (r / (8 * t)) ** d / (2 * t) ** q
+        u = delta * ell / (1024 * p * t)
+        M = d / (r * u)
+        check(M == 2 ** (6 * d + 15) * d * (d + 2) * t ** (3 * d + 5), "mesh size")
+        check(2 * d * u + 12 * p * t * u / ell <= delta / 32, "log weight error")
+        check(delta / 16 + 3 * u * (1 + delta / 16) <= delta / 8, "integral error")
+        check((delta / 4) / (1 - delta / 8) <= delta / 2, "normalization")
+    # n=8, t-1=17, past cut p_1 <= 1/4. Test x=y +/- e_j/64
+    # against a local perturbation of a free direction. For the fourth
+    # coordinate use that direction itself with the corresponding sign.
+    n = 8
+    y = (F(1, 8), F(0), F(1, 2), F(0))
+    check(n * n * dot(y, y) == 17, "history norm")
+    for j, sign in product(range(4), (-1, 1)):
+        a, x = [F(0)] * 4, list(y)
+        x[j] += F(sign, 64)
+        s = F(sign, 256)
+        if j == 3:
+            a[3] = F(sign)
+        else:
+            a[j] = 2 * s / (1 + s * s)
+            a[3] = (1 - s * s) / (1 + s * s)
+        check(dot(a, a) == 1 and dot(x, x) < 1, "test sphere and action")
+        final2 = n * n - 2 * n * dot(a, y)
+        num = n * y[0] - a[0]
+        check(num > 0 and 16 * num ** 2 < final2, "strictly feasible comparator")
+        check((n - dot(a, x)) ** 2 < final2 <= (n - dot(a, y)) ** 2,
+              "action perturbation violates the exact budget")
+    print("PASS mesh constants and forced-play perturbations")
 
 
 def caps():
     """Check the cylinder geometry and the power mean step in Section 5."""
     heights = [F(1, i * i) for i in range(1, 17)] + [F(2), F(3, 2), F(1, pow(2, 200))]
     for v in heights:
-        check(0 <= 2 - v < 2 - v / 2, "cap extent")
-        check(pow(2 - v / 2, 2) + v <= 4, "cylinder inclusion")
-        check(pow(2 - v / 2, 2) + 4 * v > 4, "oversized cylinder negative control")
+        check(0 <= 2 - v < 2 - v / 3, "cap extent")
+        check(pow(2 - v / 3, 2) + v <= 4, "cylinder inclusion")
+        check(pow(2 - v / 3, 2) + 4 * v > 4, "oversized cylinder negative control")
+        check((2 - v / 3) - (2 - v) == 2 * v / 3, "cylinder length")
     for d in range(2, 65):
+        check((3 ** (d + 1)) ** 2 == 9 ** (d + 1), "volume constant")
         beta = F(d + 1, 2)
         check(1 - 1 / beta == F(d - 1, d + 1), "matching exponent")
         # Take v_i = a_i^2. Test the power-mean bound raised to d+1.
@@ -348,6 +312,6 @@ def caps():
 
 
 if __name__ == "__main__":
-    for test in (lower, scalar, continuous, ball_game, grid_updates, caps):
+    for test in (lower, quadratic, ball_game, caps, forced_path, mesh_and_perturbations):
         test()
     print("PASS all finite checks")

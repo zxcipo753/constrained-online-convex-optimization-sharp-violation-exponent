@@ -2,7 +2,7 @@
   "title": "The Sharp Violation Exponent in Constrained Online Convex Optimization",
   "upload_type": "publication",
   "publication_type": "preprint",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publication_date": "2026-12-28",
   "access_right": "open",
   "license": "cc-by-4.0",
@@ -16,11 +16,13 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "<p>For fixed d ≥ 2 and C ≥ 4d + 7, we prove that under a worst-case static regret budget of C√(T log T) the minimax cumulative positive constraint violation is Θ<sub>d</sub>((log T)<sup>(d−1)/(d+1)</sup>). A deterministic learner knows the horizon T and plays in the Euclidean unit ball in ℝ<sup>d</sup>. After each play, an adaptive adversary reveals a convex 1-Lipschitz loss and a convex 1-Lipschitz constraint. All constraints share a feasible point, and regret is measured against the best fixed jointly feasible action. The upper bound uses exact integration and holds even when only one action is feasible. A weighted mean limits the number of violations above 1/T to O<sub>d</sub>(log T), while a volume argument controls their depths. For the lower bound, visiting neighboring directions on successive spheres keeps the earlier loss of each prospective comparator small enough to force a matching sequence of violations.</p><p>The companion Python script checks finite instances of the proof using exact rational arithmetic and rational bounds for exponentials.</p>",
+  "description": "<p>For each fixed dimension d ≥ 2 and C &gt; 1, the minimax cumulative positive constraint violation at worst-case static regret budget C√T is Θ<sub>d</sub>((log T)<sup>(d−1)/(d+1)</sup>). A deterministic learner plays in the Euclidean unit ball for a known horizon against an adaptive adversary. The convex 1-Lipschitz constraints have a common feasible point. The losses are convex and 1-Lipschitz. The upper bound uses first-order feedback and either exact integration or a finite grid in a real arithmetic model.</p><p>The first release of December 28, 2026 established the violation exponent at budget C√(T log T) for C ≥ 4d+7. This expansion attains regret at most √T + O<sub>d</sub>((log T)/√T) and proves the same violation exponent at budget C log T for fixed 0 &lt; μ &lt; 1 and μ-strongly convex losses when C &gt; 1/(2μ). At the exact budget √T, it proves a violation lower bound of order T<sup>(d−3)/(2(d−2))</sup> for d ≥ 4.</p>",
   "keywords": [
     "constrained online convex optimization",
     "cumulative constraint violation",
     "static regret",
-    "convex geometry"
+    "convex geometry",
+    "strong convexity",
+    "first-order feedback"
   ]
 }

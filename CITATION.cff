@@ -1,5 +1,5 @@
 cff-version: "1.2.0"
-message: "If you use this result or its verification script, please cite the article."
+message: "This metadata describes the expanded source. December 28, 2026 is the first public release of the work. See the README for the scope of that release."
 type: software
 title: "The Sharp Violation Exponent in Constrained Online Convex Optimization"
 authors:
@@ -10,7 +10,7 @@ authors:
   - given-names: "Peiwei"
     family-names: "Wu"
     orcid: "https://orcid.org/0009-0008-3096-1669"
-version: "1.0.0"
+version: "1.0.1"
 date-released: "2026-12-28"
 repository-code: "https://github.com/zxcipo753/constrained-online-convex-optimization-sharp-violation-exponent"
 license: "CC-BY-4.0"
